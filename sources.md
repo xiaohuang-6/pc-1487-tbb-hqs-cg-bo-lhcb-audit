@@ -30,4 +30,4 @@ All citations below were opened and checked directly during this session. Equati
 
 See `data/certificates.json` (`theorem5`) and `proof.md` (Theorem 5) for the machine-checked split into:
 - **`checked_by_calculation` (`12` dynamic checks, zero hardcoded booleans):** `A1`–`A12` (dynamically flagging `A1`, `A2`, `A3`, `A5`, `A6`, `A10`, `A11`).
-- **`manual_reading_only` (`10` items):** `M1`–`M10` (qualitative literature context, text-only typos `0.5 nb` vs `0.3 nb` and `Run 4` vs `Run 5`, subscript typo `d_5` for `d_j`, and live GitHub novelty verification).
+- **`manual_reading_only` (`10` items):** `M1`–`M10` (qualitative literature context, text-only typos `0.5 nb` vs `0.3 nb` and `Run 4` vs `Run 5`, `arXiv:1612.02758v1` `V_j` sign convention vs. Fig. 2, `d_5` for `d_j`, and Eq. (17) dropped `1/2`, exact Colquhoun+ 2024 supersession of Francis+ 2017, Aoki+ HAL QCD `± 20 MeV` systematic error, and live GitHub novelty verification).

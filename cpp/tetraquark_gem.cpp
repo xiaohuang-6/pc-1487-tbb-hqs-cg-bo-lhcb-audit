@@ -921,14 +921,22 @@ TetraResult solve_tetraquark(const ChannelSpec& spec, const std::vector<BasisFn>
 }
 
 // ---------------- 2x2 Coupled-Channel BO Schrodinger & s-wave Scattering ----------------
-// Bicudo-Scheunert-Wagner (PRD 95, 034502 (2017), arXiv:1612.02758) Eq. (17)-(18):
-//   H0 = diag(m_B + m_{B*}, 2 m_{B*}) + p^2 / m_b * I_2   (mu = m_b / 2)
-//   Hint = 0.5 * [[V5 + Vj, Vj - V5], [Vj - V5, V5 + Vj]]
-//   VX(r) = -alpha_X / r * exp(-(r / d_X)^2)  [natural units: multiply by hbar*c for GeV*fm]
+// Bicudo-Scheunert-Wagner (PRD 95, 034502 (2017), arXiv:1612.02758v1):
+//   Eq. (14): H0 = diag(m_B + m_{B*}, 2 m_{B*}) + p^2 / m_b * I_2   (mu = m_b / 2)
+//             Hint = 0.5 * [[V5 + Vj, Vj - V5], [Vj - V5, V5 + Vj]]
+//   Note: Eq. (17) in the paper omits the factor of 1/2 (using Eq. (14b) gives
+//   eigenvalues V5, Vj in the degenerate limit m_B = m_{B*}).
+//   Sign convention reconciled with Fig. 2 & Sec. II.A of arXiv:1612.02758v1:
+//     For I = 0, V5(r) = -(alpha_5/r) exp(-(r/d_5)^2) < 0 (attractive, green curve)
+//                Vj(r) = +(alpha_j/r) exp(-(r/d_j)^2) > 0 (repulsive, blue curve).
+//   (Eq. (11) writes a minus sign for both while Sec. IV.C lists alpha_j = +0.10 +- 0.07.)
 struct BOResult {
+    int n_coupled_bound;
+    std::vector<double> coupled_bound_MeV;
+    int n_V5_bound;
+    std::vector<double> V5_bound_MeV;
     double dE_coupled_MeV;
     double dE_V5_only_MeV;
-    double dE_spin_deg_MeV;
     double P_BBstar;
     double P_BstarBstar;
     double rms_bb_fm;
@@ -936,22 +944,27 @@ struct BOResult {
     double r0_fm;
     double a0_V5_fm;
     double r0_V5_fm;
-    double E_second_bound_MeV; // 0 if no 2nd bound state
-    double virtual_pole_MeV;   // negative if ERE detects virtual pole below threshold
+    double qcotd_nonlin_fm_inv;
+    double E_second_bound_MeV; // 2nd bound level of the COUPLED 2x2 system (0 if none)
+    double E_V5_second_bound_MeV; // 2nd bound level of V5-only (0 if none)
+    double virtual_pole_MeV;   // ERE estimate (0 if none or unphysical)
     double virtual_pole_kappa_invfm;
-    double exact_virtual_det_MeV; // exact direct shooting check for 2nd virtual pole if any
+    std::vector<double> exact_virtual_poles_MeV;       // Sheet-II: BB* growing, B*B* decaying
+    std::vector<double> exact_virtual_kappas_invfm;
+    double exact_virtual_rend_shift_MeV;
+    double r_end_fm;
+    int vj_sign;
 };
 
-// Solve 2x2 radial FD (exact symmetric matrix) for bound states of BSW BO potential
-// Also solve s-wave scattering phase shift q cot(delta_0(q)) using RK4 outward integration!
-double v_screened(double r_fm, double alpha, double d_fm) {
-    // Returns energy in GeV
-    return -(alpha * HBARC_GEV_FM / r_fm) * std::exp(-(r_fm * r_fm) / (d_fm * d_fm));
+double v_screened_signed(double r_fm, double alpha, double d_fm, double sign) {
+    // Returns energy in GeV; sign = -1 attractive (V5), +1 repulsive (Vj for I=0)
+    return sign * (alpha * HBARC_GEV_FM / r_fm) * std::exp(-(r_fm * r_fm) / (d_fm * d_fm));
 }
 
 BOResult solve_bo_2x2(double alpha5, double d5_fm, double alphaj, double dj_fm,
                       double m_b_GeV, double mB_GeV, double mBstar_GeV,
-                      int N = 600, double rmax_fm = 15.0) {
+                      int vj_sign = +1, int N = 700, double rmax_fm = 16.0) {
+    rmax_fm = std::max(rmax_fm, 14.0 * std::max(d5_fm, dj_fm));
     double h = rmax_fm / (N + 1);
     double mu_GeV = 0.5 * m_b_GeV;
     double kin_GeV = (HBARC_GEV_FM * HBARC_GEV_FM) / (2.0 * mu_GeV * h * h);
@@ -961,19 +974,23 @@ BOResult solve_bo_2x2(double alpha5, double d5_fm, double alphaj, double dj_fm,
     std::vector<double> d1(N), e1(N - 1), ev1, vec1(N);
     for (int i = 0; i < N; ++i) {
         double r = (i + 1) * h;
-        d1[i] = 2.0 * kin_GeV + v_screened(r, alpha5, d5_fm);
+        d1[i] = 2.0 * kin_GeV + v_screened_signed(r, alpha5, d5_fm, -1.0);
         if (i < N - 1) e1[i] = -kin_GeV;
     }
     tridiag_eigen(d1, e1, ev1, vec1.data());
+    std::vector<double> v5_bounds;
+    for (double ev : ev1) {
+        if (ev < 0.0) v5_bounds.push_back(ev * 1000.0);
+        else break;
+    }
     double dE_V5 = ev1[0] * 1000.0;
-    double dE_2nd = (ev1[1] < 0.0) ? ev1[1] * 1000.0 : 0.0;
+    double dE_V5_2nd = (v5_bounds.size() >= 2) ? v5_bounds[1] : 0.0;
 
-    // Coupled 2x2 using RK4 shooting for exact bound state (far faster & more accurate than 1200x1200 dense!)
-    // u''(r) = M(r) u(r), where M = (2*mu / hbarc^2) * (diag(0, split) + Hint - E)
+    // Coupled 2x2: u''(r) = M(r) u(r), where M = (2*mu / hbarc^2) * (diag(0, split) + Hint - E)
     double fac = 2.0 * mu_GeV / (HBARC_GEV_FM * HBARC_GEV_FM); // GeV^-1 fm^-2
     auto build_M = [&](double r, double E_GeV, double M[4]) {
-        double v5 = v_screened(r, alpha5, d5_fm);
-        double vj = v_screened(r, alphaj, dj_fm);
+        double v5 = v_screened_signed(r, alpha5, d5_fm, -1.0);
+        double vj = v_screened_signed(r, alphaj, dj_fm, double(vj_sign));
         double vd = 0.5 * (v5 + vj), vo = 0.5 * (vj - v5);
         M[0] = fac * (vd - E_GeV);
         M[1] = fac * vo;
@@ -981,70 +998,100 @@ BOResult solve_bo_2x2(double alpha5, double d5_fm, double alphaj, double dj_fm,
         M[3] = fac * (split_GeV + vd - E_GeV);
     };
 
-    // Integrate inward from r_max -> 0 for two decaying modes, match at r_m (actually outward 2-mode det at r_max
-    // blows up for deep bound state; inward-outward Wronskian matching is rock-solid!)
-    // Even simpler: outward from r0 to r_m, inward from r_max to r_m, 4x4 determinant!
+    auto rk4_step_sys = [&](double r, double E_GeV, double y[4], double hstep) {
+        double M[4], k1[4], k2[4], k3[4], k4[4], yt[4];
+        build_M(r, E_GeV, M);
+        k1[0] = y[2]; k1[1] = y[3];
+        k1[2] = M[0]*y[0] + M[1]*y[1]; k1[3] = M[2]*y[0] + M[3]*y[1];
+        for (int i = 0; i < 4; ++i) yt[i] = y[i] + 0.5 * hstep * k1[i];
+        build_M(r + 0.5 * hstep, E_GeV, M);
+        k2[0] = yt[2]; k2[1] = yt[3];
+        k2[2] = M[0]*yt[0] + M[1]*yt[1]; k2[3] = M[2]*yt[0] + M[3]*yt[1];
+        for (int i = 0; i < 4; ++i) yt[i] = y[i] + 0.5 * hstep * k2[i];
+        k3[0] = yt[2]; k3[1] = yt[3];
+        k3[2] = M[0]*yt[0] + M[1]*yt[1]; k3[3] = M[2]*yt[0] + M[3]*yt[1];
+        for (int i = 0; i < 4; ++i) yt[i] = y[i] + hstep * k3[i];
+        build_M(r + hstep, E_GeV, M);
+        k4[0] = yt[2]; k4[1] = yt[3];
+        k4[2] = M[0]*yt[0] + M[1]*yt[1]; k4[3] = M[2]*yt[0] + M[3]*yt[1];
+        for (int i = 0; i < 4; ++i) y[i] += (hstep / 6.0) * (k1[i] + 2*k2[i] + 2*k3[i] + k4[i]);
+    };
+
+    // Positive-diagonal Gram-Schmidt on two 4-vectors (preserves span and determinant sign)
+    auto gs_orthonorm = [](double a[4], double b[4]) {
+        double na = std::sqrt(a[0]*a[0] + a[1]*a[1] + a[2]*a[2] + a[3]*a[3]);
+        if (na > 0.0) for (int k = 0; k < 4; ++k) a[k] /= na;
+        double dot = a[0]*b[0] + a[1]*b[1] + a[2]*b[2] + a[3]*b[3];
+        for (int k = 0; k < 4; ++k) b[k] -= dot * a[k];
+        double nb = std::sqrt(b[0]*b[0] + b[1]*b[1] + b[2]*b[2] + b[3]*b[3]);
+        if (nb > 0.0) for (int k = 0; k < 4; ++k) b[k] /= nb;
+    };
+
+    // Inward-outward 4x4 Wronskian matching with adaptive r_m (accurate for all mQ, including mQ = 20 GeV)
     auto shoot_w = [&](double E_GeV, bool get_wf = false,
                        double* p_bb = nullptr, double* p_bs = nullptr, double* rms_bb = nullptr) -> double {
-        int nstep = 800;
-        double r_min = 1e-4, r_max = 12.0;
-        double dr = (r_max - r_min) / nstep;
-        int im = int(0.18 * nstep); // match around r ~ 2.16 fm
-        auto rk4_step = [&](double r, double y[4], double hstep) {
-            // y = (u1, u2, u1', u2')
-            double M[4], k1[4], k2[4], k3[4], k4[4], yt[4];
-            build_M(r, E_GeV, M);
-            k1[0] = y[2]; k1[1] = y[3];
-            k1[2] = M[0]*y[0] + M[1]*y[1]; k1[3] = M[2]*y[0] + M[3]*y[1];
-            for (int i = 0; i < 4; ++i) yt[i] = y[i] + 0.5 * hstep * k1[i];
-            build_M(r + 0.5 * hstep, E_GeV, M);
-            k2[0] = yt[2]; k2[1] = yt[3];
-            k2[2] = M[0]*yt[0] + M[1]*yt[1]; k2[3] = M[2]*yt[0] + M[3]*yt[1];
-            for (int i = 0; i < 4; ++i) yt[i] = y[i] + 0.5 * hstep * k2[i];
-            k3[0] = yt[2]; k3[1] = yt[3];
-            k3[2] = M[0]*yt[0] + M[1]*yt[1]; k3[3] = M[2]*yt[0] + M[3]*yt[1];
-            for (int i = 0; i < 4; ++i) yt[i] = y[i] + hstep * k3[i];
-            build_M(r + hstep, E_GeV, M);
-            k4[0] = yt[2]; k4[1] = yt[3];
-            k4[2] = M[0]*yt[0] + M[1]*yt[1]; k4[3] = M[2]*yt[0] + M[3]*yt[1];
-            for (int i = 0; i < 4; ++i) y[i] += (hstep / 6.0) * (k1[i] + 2*k2[i] + 2*k3[i] + k4[i]);
-        };
-        // Outward solutions A, B: u(r_min) ~ r_min, u'(r_min) ~ 1
+        double kap1 = std::sqrt(std::max(1e-12, fac * (-E_GeV)));
+        double kap2 = std::sqrt(std::max(1e-12, fac * (split_GeV - E_GeV)));
+        double r_min = 1e-4;
+        double r_max = std::max(8.0, 9.0 * std::max(d5_fm, dj_fm));
+        double r_m = std::clamp(1.2 / std::max(0.4, kap1), 0.12, 2.0);
+        int n_out = 400;
+        int n_in = 1000;
+        double dr_out = (r_m - r_min) / n_out;
+        double dr_in = (r_max - r_m) / n_in;
+
         double outA[4] = {r_min, 0.0, 1.0, 0.0};
         double outB[4] = {0.0, r_min, 0.0, 1.0};
         std::vector<std::array<double, 4>> oA, oB;
-        if (get_wf) { oA.reserve(im + 1); oB.reserve(im + 1); oA.push_back({outA[0],outA[1],outA[2],outA[3]}); oB.push_back({outB[0],outB[1],outB[2],outB[3]}); }
-        for (int i = 0; i < im; ++i) {
-            double r = r_min + i * dr;
-            rk4_step(r, outA, dr);
-            rk4_step(r, outB, dr);
-            if (get_wf) { oA.push_back({outA[0],outA[1],outA[2],outA[3]}); oB.push_back({outB[0],outB[1],outB[2],outB[3]}); }
+        if (get_wf) {
+            oA.reserve(n_out + 1); oB.reserve(n_out + 1);
+            oA.push_back({outA[0],outA[1],outA[2],outA[3]});
+            oB.push_back({outB[0],outB[1],outB[2],outB[3]});
         }
-        double kap1 = std::sqrt(std::max(1e-12, fac * (-E_GeV)));
-        double kap2 = std::sqrt(std::max(1e-12, fac * (split_GeV - E_GeV)));
-        // Inward solutions C, D (decaying exp(-kap*r))
+        for (int i = 0; i < n_out; ++i) {
+            double r = r_min + i * dr_out;
+            rk4_step_sys(r, E_GeV, outA, dr_out);
+            rk4_step_sys(r, E_GeV, outB, dr_out);
+            if (!get_wf && (i + 1) % 20 == 0) gs_orthonorm(outA, outB);
+            if (get_wf) {
+                oA.push_back({outA[0],outA[1],outA[2],outA[3]});
+                oB.push_back({outB[0],outB[1],outB[2],outB[3]});
+            }
+        }
         double inC[4] = {1.0, 0.0, -kap1, 0.0};
         double inD[4] = {0.0, 1.0, 0.0, -kap2};
         std::vector<std::array<double, 4>> iC, iD;
-        if (get_wf) { iC.resize(nstep - im + 1); iD.resize(nstep - im + 1); iC.back() = {inC[0],inC[1],inC[2],inC[3]}; iD.back() = {inD[0],inD[1],inD[2],inD[3]}; }
-        for (int i = nstep - 1; i >= im; --i) {
-            double r = r_min + (i + 1) * dr;
-            rk4_step(r, inC, -dr);
-            rk4_step(r, inD, -dr);
-            // Rescale periodically to avoid overflow
-            double sC = std::max({std::abs(inC[0]), std::abs(inC[1]), std::abs(inC[2]), std::abs(inC[3])});
-            double sD = std::max({std::abs(inD[0]), std::abs(inD[1]), std::abs(inD[2]), std::abs(inD[3])});
-            if (sC > 1e6) { for (int k = 0; k < 4; ++k) inC[k] /= sC; if (get_wf) for (int t = i; t <= nstep; ++t) for (int k = 0; k < 4; ++k) iC[t - im][k] /= sC; }
-            if (sD > 1e6) { for (int k = 0; k < 4; ++k) inD[k] /= sD; if (get_wf) for (int t = i; t <= nstep; ++t) for (int k = 0; k < 4; ++k) iD[t - im][k] /= sD; }
-            if (get_wf) { iC[i - im] = {inC[0],inC[1],inC[2],inC[3]}; iD[i - im] = {inD[0],inD[1],inD[2],inD[3]}; }
+        if (get_wf) {
+            iC.resize(n_in + 1); iD.resize(n_in + 1);
+            iC[n_in] = {inC[0],inC[1],inC[2],inC[3]};
+            iD[n_in] = {inD[0],inD[1],inD[2],inD[3]};
         }
-        // 4x4 matrix W = [outA, outB, -inC, -inD]
+        for (int i = n_in - 1; i >= 0; --i) {
+            double r = r_m + (i + 1) * dr_in;
+            rk4_step_sys(r, E_GeV, inC, -dr_in);
+            rk4_step_sys(r, E_GeV, inD, -dr_in);
+            if (!get_wf && i % 20 == 0) {
+                gs_orthonorm(inC, inD);
+            } else if (get_wf) {
+                double sC = std::max({std::abs(inC[0]), std::abs(inC[1]), std::abs(inC[2]), std::abs(inC[3])});
+                double sD = std::max({std::abs(inD[0]), std::abs(inD[1]), std::abs(inD[2]), std::abs(inD[3])});
+                if (sC > 1e6) {
+                    for (int k = 0; k < 4; ++k) inC[k] /= sC;
+                    for (int t = i + 1; t <= n_in; ++t) for (int k = 0; k < 4; ++k) iC[t][k] /= sC;
+                }
+                if (sD > 1e6) {
+                    for (int k = 0; k < 4; ++k) inD[k] /= sD;
+                    for (int t = i + 1; t <= n_in; ++t) for (int k = 0; k < 4; ++k) iD[t][k] /= sD;
+                }
+                iC[i] = {inC[0],inC[1],inC[2],inC[3]};
+                iD[i] = {inD[0],inD[1],inD[2],inD[3]};
+            }
+        }
         double W[4][4];
         for (int r = 0; r < 4; ++r) {
             W[r][0] = outA[r]; W[r][1] = outB[r];
             W[r][2] = -inC[r]; W[r][3] = -inD[r];
         }
-        // Normalize columns to avoid scale blowup
         double colscale[4];
         for (int c = 0; c < 4; ++c) {
             double mx = 0.0;
@@ -1052,7 +1099,6 @@ BOResult solve_bo_2x2(double alpha5, double d5_fm, double alphaj, double dj_fm,
             colscale[c] = (mx > 0 ? mx : 1.0);
             for (int r = 0; r < 4; ++r) W[r][c] /= colscale[c];
         }
-        // Gaussian elimination with partial pivoting for det
         double det = 1.0;
         double Wc[4][4];
         for (int r = 0; r < 4; ++r) for (int c = 0; c < 4; ++c) Wc[r][c] = W[r][c];
@@ -1068,44 +1114,72 @@ BOResult solve_bo_2x2(double alpha5, double d5_fm, double alphaj, double dj_fm,
             }
         }
         if (get_wf) {
-            // Solve 3x3 for [c0=1, c1, c2, c3] from rows 0..2 using least-singular pivot
-            double A3[3][3], b3[3];
-            for (int r = 0; r < 3; ++r) {
-                for (int c = 0; c < 3; ++c) A3[r][c] = W[r][c + 1];
-                b3[r] = -W[r][0];
-            }
-            for (int i = 0; i < 3; ++i) {
-                int piv = i;
-                for (int r = i + 1; r < 3; ++r) if (std::abs(A3[r][i]) > std::abs(A3[piv][i])) piv = r;
-                if (piv != i) { for (int c = 0; c < 3; ++c) std::swap(A3[i][c], A3[piv][c]); std::swap(b3[i], b3[piv]); }
-                for (int r = i + 1; r < 3; ++r) {
-                    double f = A3[r][i] / A3[i][i];
-                    for (int c = i; c < 3; ++c) A3[r][c] -= f * A3[i][c];
-                    b3[r] -= f * b3[i];
+            // Find null vector via SVD-free pivot selection (drop the row with largest residual pivot)
+            double best_det = -1.0;
+            int drop_col = 0;
+            double xbest[4] = {1.0, 0.0, 0.0, 0.0};
+            for (int dc = 0; dc < 4; ++dc) {
+                // Fix coeff[dc] = 1, solve first 3 independent equations by checking all 4 dropped rows
+                for (int dr = 0; dr < 4; ++dr) {
+                    double A3[3][3], b3[3];
+                    int rr = 0;
+                    for (int r = 0; r < 4; ++r) {
+                        if (r == dr) continue;
+                        int cc = 0;
+                        for (int c = 0; c < 4; ++c) {
+                            if (c == dc) continue;
+                            A3[rr][cc++] = W[r][c];
+                        }
+                        b3[rr] = -W[r][dc];
+                        ++rr;
+                    }
+                    double pivprod = 1.0;
+                    bool ok = true;
+                    for (int i = 0; i < 3; ++i) {
+                        int piv = i;
+                        for (int r = i + 1; r < 3; ++r) if (std::abs(A3[r][i]) > std::abs(A3[piv][i])) piv = r;
+                        pivprod *= std::abs(A3[piv][i]);
+                        if (std::abs(A3[piv][i]) < 1e-14) { ok = false; break; }
+                        if (piv != i) { for (int c = 0; c < 3; ++c) std::swap(A3[i][c], A3[piv][c]); std::swap(b3[i], b3[piv]); }
+                        for (int r = i + 1; r < 3; ++r) {
+                            double f = A3[r][i] / A3[i][i];
+                            for (int c = i; c < 3; ++c) A3[r][c] -= f * A3[i][c];
+                            b3[r] -= f * b3[i];
+                        }
+                    }
+                    if (!ok || pivprod <= best_det) continue;
+                    best_det = pivprod;
+                    drop_col = dc;
+                    double sol[3];
+                    for (int i = 2; i >= 0; --i) {
+                        double s = b3[i];
+                        for (int c = i + 1; c < 3; ++c) s -= A3[i][c] * sol[c];
+                        sol[i] = s / A3[i][i];
+                    }
+                    int cc = 0;
+                    for (int c = 0; c < 4; ++c) xbest[c] = (c == dc) ? 1.0 : sol[cc++];
                 }
             }
-            double x3[3];
-            for (int i = 2; i >= 0; --i) {
-                double s = b3[i];
-                for (int c = i + 1; c < 3; ++c) s -= A3[i][c] * x3[c];
-                x3[i] = s / A3[i][i];
-            }
-            double coeff[4] = {1.0 / colscale[0], x3[0] / colscale[1], x3[1] / colscale[2], x3[2] / colscale[3]};
+            (void)drop_col;
+            double coeff[4] = {xbest[0]/colscale[0], xbest[1]/colscale[1], xbest[2]/colscale[2], xbest[3]/colscale[3]};
             double n1 = 0.0, n2 = 0.0, r2sum = 0.0;
-            for (int i = 0; i <= nstep; ++i) {
-                double r = r_min + i * dr;
-                double u1, u2;
-                if (i <= im) {
-                    u1 = coeff[0] * oA[i][0] + coeff[1] * oB[i][0];
-                    u2 = coeff[0] * oA[i][1] + coeff[1] * oB[i][1];
-                } else {
-                    u1 = coeff[2] * iC[i - im][0] + coeff[3] * iD[i - im][0];
-                    u2 = coeff[2] * iC[i - im][1] + coeff[3] * iD[i - im][1];
-                }
-                double wt = (i == 0 || i == nstep) ? 0.5 : 1.0;
-                n1 += wt * u1 * u1 * dr;
-                n2 += wt * u2 * u2 * dr;
-                r2sum += wt * (u1 * u1 + u2 * u2) * r * r * dr;
+            for (int i = 0; i <= n_out; ++i) {
+                double r = r_min + i * dr_out;
+                double u1 = coeff[0]*oA[i][0] + coeff[1]*oB[i][0];
+                double u2 = coeff[0]*oA[i][1] + coeff[1]*oB[i][1];
+                double wt = (i == 0 || i == n_out) ? 0.5 : 1.0;
+                n1 += wt * u1 * u1 * dr_out;
+                n2 += wt * u2 * u2 * dr_out;
+                r2sum += wt * (u1*u1 + u2*u2) * r * r * dr_out;
+            }
+            for (int i = 0; i <= n_in; ++i) {
+                double r = r_m + i * dr_in;
+                double u1 = coeff[2]*iC[i][0] + coeff[3]*iD[i][0];
+                double u2 = coeff[2]*iC[i][1] + coeff[3]*iD[i][1];
+                double wt = (i == 0 || i == n_in) ? 0.5 : 1.0;
+                n1 += wt * u1 * u1 * dr_in;
+                n2 += wt * u2 * u2 * dr_in;
+                r2sum += wt * (u1*u1 + u2*u2) * r * r * dr_in;
             }
             *p_bb = n1 / (n1 + n2);
             *p_bs = n2 / (n1 + n2);
@@ -1114,90 +1188,81 @@ BOResult solve_bo_2x2(double alpha5, double d5_fm, double alphaj, double dj_fm,
         return det;
     };
 
-    // Bracket root dynamically from min(-0.250, 1.35 * dE_V5) to -0.0002 GeV so heavy mQ never misses 1S!
-    double E_lo = std::min(-0.250, 1.35 * (dE_V5 / 1000.0)), E_hi = -0.0002;
-    double d_best = 0.0;
-    double E_prev = E_lo, w_prev = shoot_w(E_lo);
-    bool found = false;
-    int n_scan = 400;
-    for (int k = 1; k <= n_scan; ++k) {
-        double Ec = E_lo + (E_hi - E_lo) * (double(k) / double(n_scan));
+    // Scan entire interval [E_lo, -2e-5] GeV to count ALL bound levels of the coupled 2x2 system!
+    // Lower bound: for repulsive Vj (vj_sign=+1), E_0(2x2) >= E_0(V5) by min-max theorem; add 15% safety margin.
+    double E_lo = std::min(-0.020, 1.25 * (dE_V5 / 1000.0));
+    std::vector<double> egrid;
+    int n_lin = 360;
+    for (int k = 0; k <= n_lin; ++k) egrid.push_back(E_lo + (-0.004 - E_lo) * (double(k) / n_lin));
+    int n_log = 220;
+    for (int k = 0; k <= n_log; ++k) {
+        double t = double(k) / n_log;
+        double e = -std::exp(std::log(0.020) * (1.0 - t) + std::log(0.00002) * t);
+        if (e > E_lo && e < -0.00001) egrid.push_back(e);
+    }
+    std::sort(egrid.begin(), egrid.end());
+    std::vector<double> coupled_bounds;
+    double E_prev = egrid[0], w_prev = shoot_w(E_prev);
+    for (size_t k = 1; k < egrid.size(); ++k) {
+        double Ec = egrid[k];
+        if (Ec - E_prev < 1e-6) continue;
         double wc = shoot_w(Ec);
         if (w_prev * wc <= 0.0) {
             double a = E_prev, b = Ec, fa = w_prev;
-            for (int it = 0; it < 60; ++it) {
+            for (int it = 0; it < 55; ++it) {
                 double mid = 0.5 * (a + b), fm = shoot_w(mid);
                 if (fa * fm <= 0.0) b = mid; else { a = mid; fa = fm; }
             }
-            d_best = 0.5 * (a + b);
-            found = true;
-            break;
+            double er_MeV = 0.5 * (a + b) * 1000.0;
+            if (coupled_bounds.empty() || std::abs(er_MeV - coupled_bounds.back()) > 0.05) {
+                coupled_bounds.push_back(er_MeV);
+            }
         }
         E_prev = Ec; w_prev = wc;
     }
     double p_bb = 0.0, p_bs = 0.0, rms_bb = 0.0;
-    if (found) shoot_w(d_best, true, &p_bb, &p_bs, &rms_bb);
+    if (!coupled_bounds.empty()) shoot_w(coupled_bounds[0] / 1000.0, true, &p_bb, &p_bs, &rms_bb);
+    double dE_coupled_2nd = (coupled_bounds.size() >= 2) ? coupled_bounds[1] : 0.0;
 
-    // Exact s-wave BB* scattering phase shift q cot(delta_0(q)) for low q > 0 (coupled 2x2!)
-    // Below B*B* threshold (E < split_GeV): closed channel 2 decays exp(-kap2 * r)!
-    auto qcotd_2x2 = [&](double q_invfm) -> double {
-        double E_GeV = (q_invfm * q_invfm) / fac;
-        int nstep = 800;
-        double r_min = 1e-4, r_max = 12.0;
-        double dr = (r_max - r_min) / nstep;
-        auto rk4 = [&](double r, double y[4]) {
-            double M[4], k1[4], k2[4], k3[4], k4[4], yt[4];
-            build_M(r, E_GeV, M);
-            k1[0] = y[2]; k1[1] = y[3];
-            k1[2] = M[0]*y[0] + M[1]*y[1]; k1[3] = M[2]*y[0] + M[3]*y[1];
-            for (int i = 0; i < 4; ++i) yt[i] = y[i] + 0.5 * dr * k1[i];
-            build_M(r + 0.5 * dr, E_GeV, M);
-            k2[0] = yt[2]; k2[1] = yt[3];
-            k2[2] = M[0]*yt[0] + M[1]*yt[1]; k2[3] = M[2]*yt[0] + M[3]*yt[1];
-            for (int i = 0; i < 4; ++i) yt[i] = y[i] + 0.5 * dr * k2[i];
-            k3[0] = yt[2]; k3[1] = yt[3];
-            k3[2] = M[0]*yt[0] + M[1]*yt[1]; k3[3] = M[2]*yt[0] + M[3]*yt[1];
-            for (int i = 0; i < 4; ++i) yt[i] = y[i] + dr * k3[i];
-            build_M(r + dr, E_GeV, M);
-            k4[0] = yt[2]; k4[1] = yt[3];
-            k4[2] = M[0]*yt[0] + M[1]*yt[1]; k4[3] = M[2]*yt[0] + M[3]*yt[1];
-            for (int i = 0; i < 4; ++i) y[i] += (dr / 6.0) * (k1[i] + 2*k2[i] + 2*k3[i] + k4[i]);
-        };
-        double yA[4] = {r_min, 0.0, 1.0, 0.0};
-        double yB[4] = {0.0, r_min, 0.0, 1.0};
-        // Wait: closed channel exp(+kap2*r) grows hugely over 12 fm! Integrate to r_match = 6.0 fm
-        // (potential < 1e-77 at 6 fm!). Check kap2 = sqrt(fac * split) ~ 1.5 fm^-1 -> e^9 ~ 8000, super stable!
-        double r_end = 5.5;
-        int ns_loc = 550;
-        dr = (r_end - r_min) / ns_loc;
+    // Stabilized Gram-Schmidt outward integrator for scattering & exact Sheet-II virtual poles
+    double r_end = std::max(5.5, 6.0 * std::max(d5_fm, dj_fm));
+    auto shoot_out_gs = [&](double E_GeV, double r_target, int ns_loc, double yA[4], double yB[4]) {
+        double r_min = 1e-4;
+        double dr = (r_target - r_min) / ns_loc;
+        yA[0] = r_min; yA[1] = 0.0; yA[2] = 1.0; yA[3] = 0.0;
+        yB[0] = 0.0; yB[1] = r_min; yB[2] = 0.0; yB[3] = 1.0;
         for (int i = 0; i < ns_loc; ++i) {
             double r = r_min + i * dr;
-            rk4(r, yA);
-            rk4(r, yB);
+            rk4_step_sys(r, E_GeV, yA, dr);
+            rk4_step_sys(r, E_GeV, yB, dr);
+            if ((i + 1) % 10 == 0) gs_orthonorm(yA, yB);
         }
+    };
+
+    auto qcotd_2x2 = [&](double q_invfm) -> double {
+        double E_GeV = (q_invfm * q_invfm) / fac;
+        int ns_loc = std::max(700, int(130.0 * r_end));
+        double yA[4], yB[4];
+        shoot_out_gs(E_GeV, r_end, ns_loc, yA, yB);
         double kap2 = std::sqrt(fac * (split_GeV - E_GeV));
-        // Eliminate growing mode in channel 2: y2'(r_end) + kap2 * y2(r_end) = 0
+        // Eliminate growing mode in closed channel 2: u2'(r_end) + kap2 * u2(r_end) = 0
         double gA = yA[3] + kap2 * yA[1];
         double gB = yB[3] + kap2 * yB[1];
         double u1 = gB * yA[0] - gA * yB[0];
         double u1p = gB * yA[2] - gA * yB[2];
-        // u1 ~ sin(q r + delta), so u1'/u1 = q cot(q r + delta)
-        // tan(delta) = (q u1 cos(qr) - u1' sin(qr)) / (u1' cos(qr) + q u1 sin(qr))
         double sq = std::sin(q_invfm * r_end), cq = std::cos(q_invfm * r_end);
-        double num = u1p * cq + q_invfm * u1 * sq;
-        double den = u1 * cq - (u1p / q_invfm) * sq;
-        return num / den;
+        return (u1p * cq + q_invfm * u1 * sq) / (u1 * cq - (u1p / q_invfm) * sq);
     };
 
     auto qcotd_V5 = [&](double q_invfm) -> double {
         double E_GeV = (q_invfm * q_invfm) / fac;
-        double r_min = 1e-4, r_end = 5.5;
-        int ns_loc = 550;
+        double r_min = 1e-4;
+        int ns_loc = std::max(700, int(130.0 * r_end));
         double dr = (r_end - r_min) / ns_loc;
         double u = r_min, up = 1.0;
         for (int i = 0; i < ns_loc; ++i) {
             double r = r_min + i * dr;
-            auto f = [&](double rr) { return fac * (v_screened(rr, alpha5, d5_fm) - E_GeV); };
+            auto f = [&](double rr) { return fac * (v_screened_signed(rr, alpha5, d5_fm, -1.0) - E_GeV); };
             double k1u = up, k1p = f(r) * u;
             double k2u = up + 0.5*dr*k1p, k2p = f(r + 0.5*dr) * (u + 0.5*dr*k1u);
             double k3u = up + 0.5*dr*k2p, k3p = f(r + 0.5*dr) * (u + 0.5*dr*k2u);
@@ -1209,12 +1274,14 @@ BOResult solve_bo_2x2(double alpha5, double d5_fm, double alphaj, double dj_fm,
         return (up * cq + q_invfm * u * sq) / (u * cq - (up / q_invfm) * sq);
     };
 
-    double q1 = 0.05, q2 = 0.12;
-    double y1 = qcotd_2x2(q1), y2 = qcotd_2x2(q2);
+    double q1 = 0.02, q2 = 0.06, q3 = 0.04;
+    double y1 = qcotd_2x2(q1), y2 = qcotd_2x2(q2), y3 = qcotd_2x2(q3);
     double r0_half = (y2 - y1) / (q2 * q2 - q1 * q1);
     double inv_a0_neg = y1 - r0_half * q1 * q1;
     double a0_fm = -1.0 / inv_a0_neg;
     double r0_fm = 2.0 * r0_half;
+    double y3_lin = inv_a0_neg + r0_half * q3 * q3;
+    double qcotd_nonlin = std::abs(y3 - y3_lin);
 
     double y1v = qcotd_V5(q1), y2v = qcotd_V5(q2);
     double r0v_half = (y2v - y1v) / (q2 * q2 - q1 * q1);
@@ -1222,9 +1289,9 @@ BOResult solve_bo_2x2(double alpha5, double d5_fm, double alphaj, double dj_fm,
     double a0v_fm = -1.0 / inv_a0v_neg;
     double r0v_fm = 2.0 * r0v_half;
 
-    // Check ERE virtual pole: -1/a0 - (r0/2)*kap^2 = kap  (kap > 0)
+    // ERE 2-parameter virtual pole (diagnostic only, kept for comparison vs exact Sheet-II shooting)
     double vpole_MeV = 0.0, vpole_kap = 0.0;
-    if (a0_fm < 0.0) {
+    if (a0_fm < 0.0 && qcotd_nonlin < 1e-2) {
         double A = 0.5 * r0_fm, B = 1.0, C = 1.0 / a0_fm;
         double disc = B * B - 4.0 * A * C;
         if (disc > 0.0 && std::abs(A) > 1e-12) {
@@ -1235,8 +1302,71 @@ BOResult solve_bo_2x2(double alpha5, double d5_fm, double alphaj, double dj_fm,
         }
     }
 
-    return {found ? d_best * 1000.0 : 0.0, dE_V5, dE_V5, p_bb, p_bs, rms_bb,
-            a0_fm, r0_fm, a0v_fm, r0v_fm, dE_2nd, vpole_MeV, vpole_kap, 0.0};
+    // Exact Sheet-II virtual pole search:
+    //   Channel 1 (BB*):  q1 = -i*kap1 (kap1 > 0) => growing  u1'(r_end) - kap1 * u1(r_end) = 0
+    //   Channel 2 (B*B*): q2 = +i*kap2 (kap2 > 0) => decaying u2'(r_end) + kap2 * u2(r_end) = 0
+    auto virt_det_at = [&](double kap1, double r_target) -> double {
+        double E_GeV = -(kap1 * kap1) / fac;
+        double kap2 = std::sqrt(fac * (split_GeV - E_GeV));
+        int ns_loc = std::max(700, int(130.0 * r_target));
+        double yA[4], yB[4];
+        shoot_out_gs(E_GeV, r_target, ns_loc, yA, yB);
+        double fA0 = yA[2] - kap1 * yA[0], fA1 = yA[3] + kap2 * yA[1];
+        double fB0 = yB[2] - kap1 * yB[0], fB1 = yB[3] + kap2 * yB[1];
+        double nA = std::max(std::hypot(fA0, fA1), 1e-300);
+        double nB = std::max(std::hypot(fB0, fB1), 1e-300);
+        return (fA0 * fB1 - fA1 * fB0) / (nA * nB);
+    };
+
+    std::vector<double> kgrid;
+    for (int i = 0; i < 120; ++i) kgrid.push_back(0.0005 + (0.30 - 0.0005) * (double(i) / 120.0));
+    for (int i = 0; i <= 180; ++i) kgrid.push_back(0.30 + (2.50 - 0.30) * (double(i) / 180.0));
+    std::vector<double> ex_vp_k, ex_vp_E;
+    double max_shift = 0.0;
+    double kp = kgrid[0], dp = virt_det_at(kp, r_end);
+    for (size_t i = 1; i < kgrid.size(); ++i) {
+        double kc = kgrid[i], dc = virt_det_at(kc, r_end);
+        if (dp * dc <= 0.0) {
+            double a = kp, b = kc, fa = dp;
+            for (int it = 0; it < 50; ++it) {
+                double mid = 0.5 * (a + b), fm = virt_det_at(mid, r_end);
+                if (fa * fm <= 0.0) b = mid; else { a = mid; fa = fm; }
+            }
+            double km = 0.5 * (a + b);
+            double Em = -(km * km) / fac * 1000.0;
+            // Verify stability at r_end + 1.0 fm (rejects any non-converged numerical artifact)
+            double r_chk = r_end + 1.0;
+            double lo_c = std::max(0.0002, km - 0.03), hi_c = km + 0.03;
+            double f_lo = virt_det_at(lo_c, r_chk), f_hi = virt_det_at(hi_c, r_chk);
+            if (f_lo * f_hi <= 0.0) {
+                double ac = lo_c, bc = hi_c, fac_c = f_lo;
+                for (int it = 0; it < 40; ++it) {
+                    double mc = 0.5 * (ac + bc), fmc = virt_det_at(mc, r_chk);
+                    if (fac_c * fmc <= 0.0) bc = mc; else { ac = mc; fac_c = fmc; }
+                }
+                double km_chk = 0.5 * (ac + bc);
+                double Em_chk = -(km_chk * km_chk) / fac * 1000.0;
+                double shift = std::abs(Em - Em_chk);
+                if (shift < 0.5) {
+                    if (ex_vp_k.empty() || std::abs(km - ex_vp_k.back()) > 1e-3) {
+                        ex_vp_k.push_back(km);
+                        ex_vp_E.push_back(Em);
+                        max_shift = std::max(max_shift, shift);
+                    }
+                }
+            }
+        }
+        kp = kc; dp = dc;
+    }
+
+    return {static_cast<int>(coupled_bounds.size()), coupled_bounds,
+            static_cast<int>(v5_bounds.size()), v5_bounds,
+            coupled_bounds.empty() ? 0.0 : coupled_bounds[0],
+            dE_V5, p_bb, p_bs, rms_bb,
+            a0_fm, r0_fm, a0v_fm, r0v_fm, qcotd_nonlin,
+            dE_coupled_2nd, dE_V5_2nd,
+            vpole_MeV, vpole_kap,
+            ex_vp_E, ex_vp_k, max_shift, r_end, vj_sign};
 }
 
 // ---------------- JSON writer helpers ----------------
@@ -1461,14 +1591,26 @@ int main() {
     }
     out << "  ],\n";
 
-    // 8. 2x2 Coupled-Channel Born-Oppenheimer solver (Bicudo-Scheunert-Wagner arXiv:1612.02758)
-    // Central, alpha5 +/- 0.03, d5 +0.12/-0.10, m_Q scan (mc=1.6, 3.0, mb=4.977, 10.0, 20.0)
+    // 8. 2x2 Coupled-Channel Born-Oppenheimer solver (Bicudo-Scheunert-Wagner arXiv:1612.02758v1)
+    // Reconciled sign convention (Fig. 2 & Sec. II.A): V5 < 0 (attractive), Vj > 0 (repulsive for I=0).
     out << "  \"bo_bsw_2x2\": {\n";
-    auto dump_bo = [&](const std::string& name, double a5, double d5, double aj, double dj, double mb, bool comma) {
-        auto r = solve_bo_2x2(a5, d5, aj, dj, mb, 5.280, 5.325);
+    auto dump_vec = [&](const std::vector<double>& v) {
+        out << "[";
+        for (size_t i = 0; i < v.size(); ++i) out << (i ? ", " : "") << v[i];
+        out << "]";
+    };
+    auto dump_bo = [&](const std::string& name, double a5, double d5, double aj, double dj, double mb, int vj_sign, bool comma) {
+        auto r = solve_bo_2x2(a5, d5, aj, dj, mb, 5.280, 5.325, vj_sign);
         out << "    " << jstr(name) << ": {\"alpha5\": " << a5 << ", \"d5_fm\": " << d5
-            << ", \"alphaj\": " << aj << ", \"dj_fm\": " << dj << ", \"mQ_GeV\": " << mb
-            << ", \"dE_coupled_MeV\": " << r.dE_coupled_MeV
+            << ", \"alphaj\": " << aj << ", \"dj_fm\": " << dj << ", \"vj_sign\": " << r.vj_sign
+            << ", \"mQ_GeV\": " << mb
+            << ", \"n_coupled_bound\": " << r.n_coupled_bound
+            << ", \"coupled_bound_MeV\": ";
+        dump_vec(r.coupled_bound_MeV);
+        out << ", \"n_V5_bound\": " << r.n_V5_bound
+            << ", \"V5_bound_MeV\": ";
+        dump_vec(r.V5_bound_MeV);
+        out << ", \"dE_coupled_MeV\": " << r.dE_coupled_MeV
             << ", \"dE_V5_only_MeV\": " << r.dE_V5_only_MeV
             << ", \"P_BBstar\": " << r.P_BBstar
             << ", \"P_BstarBstar\": " << r.P_BstarBstar
@@ -1477,25 +1619,35 @@ int main() {
             << ", \"r0_fm\": " << r.r0_fm
             << ", \"a0_V5_fm\": " << r.a0_V5_fm
             << ", \"r0_V5_fm\": " << r.r0_V5_fm
-            << ", \"E_2nd_bound_MeV\": " << r.E_second_bound_MeV
+            << ", \"qcotd_nonlin_fm_inv\": " << r.qcotd_nonlin_fm_inv
+            << ", \"E_2nd_coupled_bound_MeV\": " << r.E_second_bound_MeV
+            << ", \"E_2nd_V5_bound_MeV\": " << r.E_V5_second_bound_MeV
             << ", \"ere_virtual_pole_MeV\": " << r.virtual_pole_MeV
             << ", \"ere_virtual_kappa_invfm\": " << r.virtual_pole_kappa_invfm
+            << ", \"n_exact_virtual_poles\": " << r.exact_virtual_poles_MeV.size()
+            << ", \"exact_virtual_poles_MeV\": ";
+        dump_vec(r.exact_virtual_poles_MeV);
+        out << ", \"exact_virtual_kappas_invfm\": ";
+        dump_vec(r.exact_virtual_kappas_invfm);
+        out << ", \"exact_virtual_rend_shift_MeV\": " << r.exact_virtual_rend_shift_MeV
+            << ", \"r_end_fm\": " << r.r_end_fm
             << "}" << (comma ? "," : "") << "\n";
     };
-    dump_bo("central",         0.34, 0.45, 0.10, 0.28, 4.977, true);
-    dump_bo("a5_lo",           0.31, 0.45, 0.10, 0.28, 4.977, true);
-    dump_bo("a5_hi",           0.37, 0.45, 0.10, 0.28, 4.977, true);
-    dump_bo("d5_lo",           0.34, 0.35, 0.10, 0.28, 4.977, true);
-    dump_bo("d5_hi",           0.34, 0.57, 0.10, 0.28, 4.977, true);
-    dump_bo("corner_shallow",  0.31, 0.35, 0.17, 0.45, 4.977, true);
-    dump_bo("corner_deep",     0.37, 0.57, 0.03, 0.11, 4.977, true);
-    dump_bo("aj_zero",         0.34, 0.45, 0.00, 0.28, 4.977, true);
-    dump_bo("mQ_cc_1p6",       0.34, 0.45, 0.10, 0.28, 1.600, true);
-    dump_bo("mQ_3p0",          0.34, 0.45, 0.10, 0.28, 3.000, true);
-    dump_bo("mQ_10p0",         0.34, 0.45, 0.10, 0.28, 10.000, true);
-    dump_bo("mQ_20p0",         0.34, 0.45, 0.10, 0.28, 20.000, true);
-    dump_bo("d5_0p8_check2nd", 0.34, 0.80, 0.10, 0.28, 4.977, true);
-    dump_bo("d5_1p0_check2nd", 0.34, 1.00, 0.10, 0.28, 4.977, false);
+    dump_bo("central",                   0.34, 0.45, 0.10, 0.28, 4.977, +1, true);
+    dump_bo("central_vj_attractive_diag",0.34, 0.45, 0.10, 0.28, 4.977, -1, true);
+    dump_bo("a5_lo",                     0.31, 0.45, 0.10, 0.28, 4.977, +1, true);
+    dump_bo("a5_hi",                     0.37, 0.45, 0.10, 0.28, 4.977, +1, true);
+    dump_bo("d5_lo",                     0.34, 0.35, 0.10, 0.28, 4.977, +1, true);
+    dump_bo("d5_hi",                     0.34, 0.57, 0.10, 0.28, 4.977, +1, true);
+    dump_bo("corner_shallow",            0.31, 0.35, 0.17, 0.45, 4.977, +1, true);
+    dump_bo("corner_deep",               0.37, 0.57, 0.03, 0.11, 4.977, +1, true);
+    dump_bo("aj_zero",                   0.34, 0.45, 0.00, 0.28, 4.977, +1, true);
+    dump_bo("mQ_cc_1p6",                 0.34, 0.45, 0.10, 0.28, 1.600, +1, true);
+    dump_bo("mQ_3p0",                    0.34, 0.45, 0.10, 0.28, 3.000, +1, true);
+    dump_bo("mQ_10p0",                   0.34, 0.45, 0.10, 0.28, 10.000, +1, true);
+    dump_bo("mQ_20p0",                   0.34, 0.45, 0.10, 0.28, 20.000, +1, true);
+    dump_bo("d5_0p8_check2nd",           0.34, 0.80, 0.10, 0.28, 4.977, +1, true);
+    dump_bo("d5_1p0_check2nd",           0.34, 1.00, 0.10, 0.28, 4.977, +1, false);
     out << "  }\n}\n";
 
     std::cout << out.str();

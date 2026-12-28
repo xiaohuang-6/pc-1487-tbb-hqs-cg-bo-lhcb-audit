@@ -59,45 +59,61 @@ Consequently, the statement in Karliner & Rosner (`arXiv:1707.07666v2`, Sec. I, 
 
 Notably, the ratio crosses $1/2$ near the physical $b$-quark mass (`0.4806` at $m_b = 5.227\,\mathrm{GeV}$), explaining why Karliner & Rosner's empirical factor $1/2$ works numerically in the bottom/charm sector even though it fails in the weak-coupling Coulomb limit ($1/4$).
 
-### 1.3 Rigorous Finite-$M/m$ Hall–Post Lower Bound and Analytic Variational Upper Bound
+### 1.3 Rigorous Finite-$M/m$ Hall–Post Lower Bound and Exact Finite-$M/m$ Variational Upper Bound
 
 Consider pure color-additive Coulomb attraction ($v(r) = -\kappa/r$) for $Q_1 Q_2 \bar{q}_3 \bar{q}_4$ with masses $(M, M, m, m)$ and ratio $R \equiv M/m$. The two-meson threshold is $E_{2M}(R) = -\frac{R}{R+1}\,m\kappa^2$ (for $\kappa=1, m=1$ in a.u.).
 
-**Proposition 1b (Analytic variational upper bound).** In the fixed color-$\mathbf{\bar{3}}_c \otimes \mathbf{3}_c$ channel, the heavy-pair attraction is $-\frac{\kappa}{2 r_{12}}$, each light antiquark experiences $-\frac{\kappa}{4}(r_{13}^{-1} + r_{23}^{-1})$, and the light pair attracts via $-\frac{\kappa}{2 r_{34}}$. With the product hydrogenic trial wavefunction $\Psi = e^{-\alpha r_{12}} e^{-\beta(r_3 + r_4)}$ in the heavy-core limit:
-- Heavy core: $\langle T_{12} + V_{12} \rangle = \frac{\alpha^2}{M} - \frac{\kappa}{2}\alpha$, minimized at $\alpha = \frac{1}{4}M\kappa$, giving $E_{12} = -\frac{1}{16} M\kappa^2$.
-- Light cloud: $\langle T_3 + T_4 \rangle = \frac{\beta^2}{m}$, $\langle V_{13}+V_{23}+V_{14}+V_{24}\rangle = -\kappa\beta$, and $\langle V_{34} \rangle = -\frac{5}{16}\kappa\beta$, minimized at $\beta = \frac{21}{32}m\kappa$, giving $E_{\mathrm{light}} = -\frac{441}{1024} m\kappa^2$.
+**Proposition 1b (Exact finite-$M/m$ variational upper bound with recoil and finite heavy-pair separation).** Introduce Jacobi coordinates $\mathbf{x} = \mathbf{r}_1 - \mathbf{r}_2$, $\mathbf{u} = \mathbf{r}_3 - \mathbf{R}_{12}$, and $\mathbf{v} = \mathbf{r}_4 - \mathbf{R}_{12}$ with $\mathbf{R}_{12} = \frac{1}{2}(\mathbf{r}_1 + \mathbf{r}_2)$. In the center-of-mass frame ($\sum_{i=1}^4 \mathbf{p}_i = 0$), the exact kinetic energy including heavy-pair recoil and mass polarization is
 
-Hence $E_{4q} < E_{2M}(\infty) = -m\kappa^2$ holds rigorously whenever $-\frac{1}{16} R - \frac{441}{1024} < -1$, i.e.,
+$$T = \frac{\boldsymbol{\pi}_x^2}{M} + \left(\frac{1}{2m} + \frac{1}{4M}\right)(\boldsymbol{\pi}_u^2 + \boldsymbol{\pi}_v^2) + \frac{\boldsymbol{\pi}_u \cdot \boldsymbol{\pi}_v}{2M}.$$
 
-$$\left(\frac{M}{m}\right)_c^{\mathrm{Coulomb}} \le 16\left(1 - \frac{441}{1024}\right) = \frac{583}{64} = 9.109375.$$
+Take the Fermi–Pauli-allowed ($P_{12}^{\mathrm{space}} = P_{34}^{\mathrm{space}} = +1$) product-exponential trial wavefunction in the fixed color-$\mathbf{\bar{3}}_c \otimes \mathbf{3}_c$ channel $|T, (1,0)\rangle$,
 
-(At strictly finite $M/m$ with a single correlated Gaussian $\Phi = e^{-(\alpha r_{12}^2 + \beta r_{34}^2 + \gamma R_{12,34}^2)/2}$, exact optimization yields an upper bound of `29.0778` — looser solely due to the Gaussian cusp deficit.)
+$$\Psi(\mathbf{x}, \mathbf{u}, \mathbf{v}) = e^{-\alpha |\mathbf{x}|}\, e^{-\beta(|\mathbf{u}| + |\mathbf{v}|)}, \qquad \alpha, \beta > 0.$$
 
-**Proposition 1c (Exact Hall–Post lower bound proving $\mathbf{\bar{3}}\mathbf{3}$ instability for $R \le 4$).** In the center-of-mass frame ($\sum_{i=1}^4 \mathbf{p}_i = 0$), choose $s = (R+1)^{-1}$, $w_{13} = \frac{R+1}{4R}$, $w_{12} = \frac{1}{R} - 4 w_{13} s^2 > 0$, $w_{34} = 1 - 4 w_{13}(1-s)^2 > 0$, and canonical pair momenta $\mathbf{q}_{13} = s\mathbf{p}_1 - (1-s)\mathbf{p}_3$. Then the kinetic energy decomposes identically (verified algebraically in SymPy for $R=1$ and numerically for general $R$) as
+Evaluating $\langle \Psi | H_{\mathbf{\bar{3}}\mathbf{3}} | \Psi \rangle / \langle \Psi | \Psi \rangle$ **at strictly finite $R = M/m$** (in units $m=1, \kappa=1$):
+- Kinetic energy (including recoil): $\langle \boldsymbol{\pi}_x^2 \rangle = \alpha^2$, $\langle \boldsymbol{\pi}_u^2 \rangle = \langle \boldsymbol{\pi}_v^2 \rangle = \beta^2$, and $\langle \boldsymbol{\pi}_u \cdot \boldsymbol{\pi}_v \rangle = 0$ identically by parity ($\mathbf{u} \to -\mathbf{u}$), giving $\langle T \rangle = \frac{\alpha^2}{R} + \left(1 + \frac{1}{2R}\right)\beta^2$.
+- Potential energy in color $\mathbf{\bar{3}}\mathbf{3}$: $\langle 1/r_{12} \rangle = \alpha$, $\langle 1/r_{34} \rangle = \frac{5}{8}\beta$, and (integrating $1/|\mathbf{u} - \frac{1}{2}\mathbf{x}|$ exactly via multipole expansion in SymPy, independently cross-checked by 2D `scipy.integrate.dblquad` at $(\alpha, \beta)=(1.3, 0.7)$ to `2.0e-10`):
+
+$$\left\langle \frac{1}{r_{13}} \right\rangle = \left\langle \frac{1}{r_{14}} \right\rangle = \left\langle \frac{1}{r_{23}} \right\rangle = \left\langle \frac{1}{r_{24}} \right\rangle = \frac{2\alpha\beta(4\alpha^2 + 6\alpha\beta + \beta^2)}{(2\alpha + \beta)^3}.$$
+
+Setting $\alpha(R) = c_1 R$ and $\beta = c_2$ with $(c_1, c_2) = (1/4, 3/5)$ at $R_0 = 41/5 = 8.20$ yields the exact rational certificate (SymPy verified, zero floating point):
+
+$$E_{\mathbf{\bar{3}}\mathbf{3}}(41/5) \le -\frac{95749123}{106418575} \approx -0.899741 < -\frac{41}{46} \approx -0.891304 = E_{2M}(41/5), \qquad \Delta E \le -\frac{41298083}{4895254450} \approx -0.008436.$$
+
+Moreover, since $\partial_\alpha \langle 1/r_{13}\rangle = \frac{2\beta^3(8\alpha + \beta)}{(2\alpha + \beta)^4} > 0$ for all $\alpha, \beta > 0$, we have for **every** $R \ge 41/5$:
+
+$$\frac{d}{dR}\bigl[E_{\mathrm{trial}}(R; R/4, 3/5) - E_{2M}(R)\bigr] = -\frac{1}{16} - \frac{9}{50 R^2} - \frac{1}{4}\partial_\alpha\langle 1/r_{13}\rangle + \frac{1}{(R+1)^2} < -\frac{1}{16} + \frac{25}{2116} = -\frac{429}{8464} \approx -0.050685 < 0.$$
+
+Thus **$(M/m)_c^{\mathrm{Coulomb}} \le 41/5 = 8.20$** holds rigorously for all $R \ge 8.20$ at strictly finite $M/m$ (a tighter rational certificate with $(c_1, c_2)=(1/4, 29/50)$ gives $R_0 = 161/20 = 8.05$, $\Delta E \le -0.000335$, slope upper bound $-26361/524176 < 0$; continuous optimization over $(\alpha, \beta)$ crosses at $R_c \le 8.037010$). *(Correction note: the earlier heavy-core $M\to\infty, r_{12}=0$ approximation $16(1 - 441/1024) = 583/64 = 9.109375$ omitted recoil and finite $r_{12}$ and used $E_{2M}(\infty)=-1$, so it is retracted as a finite-$M/m$ proof and retained in `certificates.json` solely for asymptotic comparison. At finite $M/m$, a single correlated Gaussian $\Phi = e^{-(\alpha r_{12}^2 + \beta r_{34}^2 + \gamma R_{12,34}^2)/2}$ gives the looser upper bound `29.0778` due to the Gaussian cusp deficit.)*
+
+**Proposition 1c (Exact Hall–Post lower bound proving unmixed $\mathbf{\bar{3}}\mathbf{3}$ instability for all $R \in [1, 4.363921]$).** In the center-of-mass frame ($\sum_{i=1}^4 \mathbf{p}_i = 0$), let $w_{13} = \frac{R+1}{4R}$, $w_{12} = \frac{1}{R} - 4 w_{13} s^2$, $w_{34} = 1 - 4 w_{13}(1-s)^2$, and define canonical pair momenta $\mathbf{q}_{ab} = s\mathbf{p}_a - (1-s)\mathbf{p}_b$ ($a\in\{1,2\}, b\in\{3,4\}$, satisfying $[\mathbf{q}_{ab}, \mathbf{r}_a - \mathbf{r}_b] = -i$). The kinetic energy decomposes identically (verified **symbolically** in SymPy for arbitrary $(p_1, p_2, p_3, R, s)$ with $p_4 = -(p_1+p_2+p_3)$; residual = exact `0`):
 
 $$T = w_{12} \mathbf{p}_{12}^2 + w_{34}\mathbf{p}_{34}^2 + w_{13}\sum_{a\in\{1,2\},\,b\in\{3,4\}} \mathbf{q}_{ab}^2.$$
 
-Dropping pair correlations yields the rigorous lower bound in the pure color-$\mathbf{\bar{3}}\mathbf{3}$ channel:
+Whenever $w_{12}, w_{34}, w_{13} > 0$, dropping pair correlations yields the rigorous lower bound in the **unmixed** color-$\mathbf{\bar{3}}\mathbf{3}$ channel:
 
-$$E_{\mathbf{\bar{3}}\mathbf{3}}(R) \ge \max_{s} \left[-\frac{1}{4}\left(\frac{(1/2)^2}{w_{12}} + \frac{(1/2)^2}{w_{34}} + \frac{4(1/4)^2}{w_{13}}\right)\right] m\kappa^2.$$
+$$E_{\mathbf{\bar{3}}\mathbf{3}}(R) \ge \sup_{s:\, w_{12}, w_{34} > 0} \left[-\frac{1}{4}\left(\frac{(1/2)^2}{w_{12}(s)} + \frac{(1/2)^2}{w_{34}(s)} + \frac{4(1/4)^2}{w_{13}}\right)\right] m\kappa^2.$$
 
-At equal mass ($R=1$, $s=1/2$, $w_{12}=w_{34}=w_{13}=1/2$), this gives the exact closed-form no-go inequality
+At equal mass ($R=1$, $s=1/2$, $w_{12}=w_{34}=w_{13}=1/2$), this gives the exact closed-form inequality $E_{\mathbf{\bar{3}}\mathbf{3}}(1) \ge -\frac{3}{8} m\kappa^2 > -\frac{1}{2} m\kappa^2 = E_{2M}(1)$ (unbound by at least $25\%$ of threshold). To certify the **entire continuous interval** $R \in [1, 4]$ without relying on a discrete grid search, set the explicit closed-form choice $s(R) = \frac{1}{2\sqrt{R}}$ and write $t = \sqrt{R}$. Then:
 
-$$E_{\mathbf{\bar{3}}\mathbf{3}}(1) \ge -\frac{3}{8} m\kappa^2 > -\frac{1}{2} m\kappa^2 = E_{2M}(1).$$
+$$w_{13} = \frac{t^2 + 1}{4t^2}, \qquad w_{12} = \frac{3t^2 - 1}{4t^4}, \qquad w_{34} = \frac{4t^3 - 5t^2 + 4t - 1}{4t^4},$$
 
-Thus the unmixed color-$\mathbf{\bar{3}}\mathbf{3}$ channel is strictly unbound by at least $25\%$ of the threshold energy at $M=m$, and remains strictly unbound throughout $1 \le M/m \le 4$:
+$$E_{\mathrm{HP}}^{\mathbf{\bar{3}}\mathbf{3}}(t^2; \tfrac{1}{2t}) - E_{2M}(t^2) = \frac{-4t^9 + 2t^8 + 28t^7 - 41t^6 + 20t^5 + 8t^4 - 12t^3 + 3t^2}{4(t^2+1)(3t^2-1)(4t^3-5t^2+4t-1)}.$$
 
-| $M/m$ | $E_{\mathrm{HP}}^{\mathbf{\bar{3}}\mathbf{3}}$ (a.u.) | $E_{2M}$ (a.u.) | Strictly unbound? |
-|---:|---:|---:|---|
-| 1.0 | $-0.375000$ | $-0.500000$ | Yes |
-| 1.5 | $-0.459971$ | $-0.600000$ | Yes |
-| 2.0 | $-0.533237$ | $-0.666667$ | Yes |
-| 3.0 | $-0.660676$ | $-0.750000$ | Yes |
-| 4.0 | $-0.774163$ | $-0.800000$ | Yes |
-| 6.0 | $-0.981830$ | $-0.857143$ | No (bound allowed) |
-| 8.0 | $-1.175014$ | $-0.888889$ | No (bound allowed) |
+By exact integer **Sturm-theorem root counting** in SymPy (`count_roots(1, 2089/1000)`), the numerators of $w_{12}$, $w_{34}$, and $E_{\mathrm{HP}} - E_{2M}$ each have **exactly `0` real roots** on $t \in [1, 2.089]$ (while all are strictly positive at $t = 1$: $w_{12}=w_{34}=1/2$, gap $= +1/8$; at $t = 2$: gap $= +0.025837$). This proves full-space nonbinding in the **unmixed color-$\mathbf{\bar{3}}\mathbf{3}$** channel for **every real $R \in [1, 4.363921]$** (exact analytic root $R_{\max} \approx 4.364583$). The table compares $s(R) = 1/(2\sqrt{R})$ with the continuous golden-section optimum $s^*(R)$:
 
-*(Caveat: This Hall–Post inequality bounds the unmixed color-$\mathbf{\bar{3}}\mathbf{3}$ Hamiltonian; full color-coupled $(\mathbf{\bar{3}}\mathbf{3} + \mathbf{6}\mathbf{\bar{6}})$ instability at $M=m$ is tested numerically in Theorem 2.)*
+| $M/m$ | $s = 1/(2\sqrt{R})$ | $E_{\mathrm{HP}}(s)$ | $s^*(R)$ | $E_{\mathrm{HP}}(s^*)$ | $E_{2M}$ | Strictly unbound ($\mathbf{\bar{3}}\mathbf{3}$)? |
+|---:|---:|---:|---:|---:|---:|---|
+| 1.0 | `0.500000` | `-0.375000` | `0.500000` | `-0.375000` | `-0.500000` | Yes (Sturm-certified) |
+| 1.5 | `0.408248` | `-0.460816` | `0.419688` | `-0.459971` | `-0.600000` | Yes (Sturm-certified) |
+| 2.0 | `0.353553` | `-0.534155` | `0.365178` | `-0.533050` | `-0.666667` | Yes (Sturm-certified) |
+| 3.0 | `0.288675` | `-0.660847` | `0.294648` | `-0.660414` | `-0.750000` | Yes (Sturm-certified) |
+| 4.0 | `0.250000` | `-0.774163` | `0.250219` | `-0.774162` | `-0.800000` | Yes (Sturm-certified) |
+| 6.0 | `0.204124` | `-0.983150` | `0.196261` | `-0.981440` | `-0.857143` | No (bound allowed) |
+| 8.0 | `0.176777` | `-1.180931` | `0.164047` | `-1.174317` | `-0.888889` | No (bound allowed) |
+
+*(Caveat: This Hall–Post inequality bounds the unmixed color-$\mathbf{\bar{3}}\mathbf{3}$ Hamiltonian only; it does **not** prove nonbinding in the full color-coupled $\mathbf{\bar{3}}\mathbf{3} \oplus \mathbf{6}\mathbf{\bar{6}}$ Hilbert space.)*
 
 ### 1.4 Heavy-Quark-Symmetry Checks (`arXiv:1707.09575`, `arXiv:1707.07666`)
 
@@ -144,7 +160,7 @@ All energies and bindings $\Delta E = E_{4q} - E_{\mathrm{thr}}$ are in MeV; rad
 | `AL1` | $T_{cc}\,0(1^+)$ | $DD^*$ | `3878.6` | `+0.09` | `0.632` | `0.368` | `0.456` | `0.544` | `0.808` | `1.039` | `0.835` | `0.835` |
 | `AL1` | $bb\bar{s}\bar{s}\,1^+$ | $B_sB_s^*$ | `10801.8` | `+23.4` | `0.355` | `0.645` | `0.548` | `0.452` | `1.656` | `1.765` | `1.263` | `1.263` |
 
-Note the physical signature: $T_{bb}\,0(1^+)$ is compact ($R_{bb} \approx 0.39\text{–}0.42\,\mathrm{fm}$, $P_{\mathbf{\bar{3}}\mathbf{3}} \approx 94\text{–}96\%$), $T_{bbs}\,\tfrac{1}{2}(1^+)$ exhibits the expected flavor-mass asymmetry ($R_{b\bar{u}} = 0.767\,\mathrm{fm} > R_{b\bar{s}} = 0.623\,\mathrm{fm}$ in `AP1`), and all $I=1$ and $bb\bar{s}\bar{s}$ states are strictly unbound. (As these are variational upper bounds from a finite random-tempered basis, deep-binding magnitudes sit $\sim 15\text{–}30\,\mathrm{MeV}$ conservative relative to `arXiv:2009.14493` `-173 MeV` and `arXiv:1910.13394` `-150 MeV`.)
+Note the physical signature: $T_{bb}\,0(1^+)$ is compact ($R_{bb} \approx 0.39\text{–}0.42\,\mathrm{fm}$, $P_{\mathbf{\bar{3}}\mathbf{3}} \approx 94\text{–}96\%$), $T_{bbs}\,\tfrac{1}{2}(1^+)$ exhibits the expected flavor-mass asymmetry ($R_{b\bar{u}} = 0.767\,\mathrm{fm} > R_{b\bar{s}} = 0.623\,\mathrm{fm}$ in `AP1`), and all tested $I=1$ and $bb\bar{s}\bar{s}$ channels (plus `AL1` $T_{cc}$ at `+0.09 MeV`) yield positive variational offsets **within the tested finite bases** (as Rayleigh–Ritz upper bounds, positive offsets do not prove nonbinding in the full continuum Hilbert space). Similarly, deep-binding magnitudes sit $\sim 15\text{–}30\,\mathrm{MeV}$ conservative relative to `arXiv:2009.14493` `-173 MeV` and `arXiv:1910.13394` `-150 MeV`.
 
 ### 2.3 Color-Subspace Ablation, Variational Convergence, and Pure-Coulomb Mass-Ratio Scan
 
@@ -173,32 +189,43 @@ Color-$\mathbf{6}\mathbf{\bar{6}}$ mixing lowers $T_{bb}$ by **`21.73 MeV`** bel
 |---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
 | $\Delta E$ (a.u.) | `+0.0600` | `+0.0237` | `+0.0248` | `+0.0385` | **`-0.0188`** | `-0.0716` | `-0.0872` | `-0.2027` | `-0.3398` | `-0.6292` | `-1.1589` |
 
-Thus our variational solver brackets the pure-Coulomb binding threshold at $(M/m)_c \in (6, 8]$, fully consistent with both Proposition 1c's Hall–Post lower bound ($M/m > 4$ for $\mathbf{\bar{3}}\mathbf{3}$) and Proposition 1b's analytic upper bound ($(M/m)_c \le 583/64 = 9.109375$). In `AP1-Meng2021` (fixing $m_u = 0.277\,\mathrm{GeV}$), crossing occurs between $m_Q = 1.826\,\mathrm{GeV}$ (`+6.8 MeV`) and $m_Q = 2.50\,\mathrm{GeV}$ (`-40.5 MeV`), deepening monotonically to `-143.9 MeV` ($5.195\,\mathrm{GeV}$) and `-247.7 MeV` ($12.0\,\mathrm{GeV}$).
+Within the **tested finite `dim=316` random-tempered bases**, $\Delta E$ changes sign between $M/m = 6$ (`+0.0385`) and $M/m = 8$ (`-0.0188`). By the Rayleigh–Ritz variational principle, the negative value at $M/m = 8$ rigorously establishes a full color-coupled upper bound $(M/m)_c^{\mathrm{Coulomb}} \le 8$ (consistent with Proposition 1b's finite-$M/m$ upper bound $\le 41/5 = 8.20$ and $\le 161/20 = 8.05$, and above Proposition 1c's unmixed-$\mathbf{\bar{3}}\mathbf{3}$ lower bound $> 4.363921$), whereas the positive offsets at $M/m \in \{1, 2, 4, 6\}$ reflect nonbinding **only within the tested finite bases** and do not prove nonbinding in the full color-coupled Hilbert space. (Notice the non-monotonicity `+0.0237 -> +0.0248 -> +0.0385` across $R = 2, 4, 6$, directly reflecting finite-basis suboptimality.) In `AP1-Meng2021` (fixing $m_u = 0.277\,\mathrm{GeV}$), the tested `dim=276` basis gives positive offsets up to $m_Q = 1.826\,\mathrm{GeV}$ (`+6.8 MeV`) and binding starting at $m_Q = 2.50\,\mathrm{GeV}$ (`-40.5 MeV`), deepening to `-143.9 MeV` ($5.195\,\mathrm{GeV}$) and `-247.7 MeV` ($12.0\,\mathrm{GeV}$).
 
 ---
 
 ## Theorem 3 — Coupled-Channel $2\times 2$ Born–Oppenheimer Scattering, Stump (2026) Virtual State Audit, and Lattice Meta-Analysis
 
-### 3.1 Exact $2\times 2$ Coupled-Channel BO Solver (`arXiv:1612.02758`)
+### 3.1 Exact $2\times 2$ Coupled-Channel BO Solver (`arXiv:1612.02758v1`)
 
-Inside `cpp/tetraquark_gem.cpp`, we solve the $I(J^P) = 0(1^+)$ $BB^*$–$B^*B^*$ coupled-channel radial Schrödinger equation of Bicudo, Scheunert, and Wagner (`arXiv:1612.02758v1`, PRD **95**, 034502 (2017)) with $V_X(r) = -(\alpha_X/r) e^{-(r/d_X)^2}$, $\alpha_5 = 0.34 \pm 0.03$, $d_5 = 0.45^{+0.12}_{-0.10}\,\mathrm{fm}$, $\alpha_j = 0.10 \pm 0.07$, $d_j = 0.28 \pm 0.17\,\mathrm{fm}$, $m_b = 4.977\,\mathrm{GeV}$, $m_B = 5.280\,\mathrm{GeV}$, $m_{B^*} = 5.325\,\mathrm{GeV}$, using inward–outward 4th-order Runge–Kutta Wronskian matching for bound states and closed-channel-eliminated $s$-wave scattering integration for $(a_0, r_0)$ and effective-range virtual poles:
+Inside `cpp/tetraquark_gem.cpp`, we solve the $I(J^P) = 0(1^+)$ $BB^*$–$B^*B^*$ coupled-channel radial Schrödinger equation of Bicudo, Scheunert, and Wagner (`arXiv:1612.02758v1`, PRD **95**, 034502 (2017)), Eq. (14):
 
-| Case | $(\alpha_5, d_5\,[\mathrm{fm}])$ | $m_Q$ (GeV) | $\Delta E_{2\times 2}$ (MeV) | $\Delta E_{V_5}$ (MeV) | $P(BB^*)$ | $P(B^*B^*)$ | $r_{\mathrm{rms}}(bb)$ (fm) | $a_0$ (fm) | $r_0$ (fm) | $E_{2\mathrm{nd}}$ / $B_v$ (MeV) |
-|---|---|---:|---:|---:|---:|---:|---:|---:|---:|---|
-| Central | `(0.34, 0.45)` | `4.977` | **`-52.95`** | **`-71.30`** | `0.660` | `0.340` | `0.395` | `+0.433` | `-0.050` | none |
-| Shallow corner | `(0.31, 0.35)` | `4.977` | `-17.00` | `-28.52` | `0.885` | `0.115` | `0.594` | `+0.795` | `+0.148` | none |
-| Deep corner | `(0.37, 0.57)` | `4.977` | `-96.76` | `-116.39` | `0.599` | `0.401` | `0.345` | `+0.261` | `-0.123` | none |
-| $\alpha_j = 0$ | `(0.34, 0.45)` | `4.977` | `-52.45` | `-71.30` | `0.640` | `0.360` | `0.395` | `+0.437` | `-0.017` | none |
-| $m_Q = 1.6$ | `(0.34, 0.45)` | `1.600` | unbound | `+0.95` | — | — | — | `-0.339` | `+0.543` | ERE virt. `-91.0` |
-| $m_Q = 3.0$ | `(0.34, 0.45)` | `3.000` | `-0.75` | `-10.29` | `0.947` | `0.053` | `2.917` | `+4.272` | `+0.210` | none |
-| $m_Q = 10.0$ | `(0.34, 0.45)` | `10.00` | `-219.34` | `-236.89` | `0.566` | `0.434` | `0.188` | `-0.761` | `+1.112` | ERE virt. `-3.03` |
-| $m_Q = 20.0$ | `(0.34, 0.45)` | `20.00` | `-527.28` | `-525.35` | *(tail)* | *(tail)* | *(tail)* | `+0.300` | `+0.108` | 2nd bound `-65.05` |
-| $d_5 = 0.80$ | `(0.34, 0.80)` | `4.977` | `-94.28` | `-113.60` | `0.620` | `0.380` | `0.378` | `-0.043` | `140.7` | ERE virt. `-2.51` |
-| $d_5 = 1.00$ | `(0.34, 1.00)` | `4.977` | `-103.66` | `-123.12` | `0.614` | `0.386` | `0.383` | `-1.863` | `+2.617` | 2nd bound `-0.50` / virt. `-1.03` |
+$$H_0 = \mathrm{diag}(m_B + m_{B^*},\, 2m_{B^*}) + \frac{p^2}{2\mu} I_2, \qquad H_{\mathrm{int}}(r) = \frac{1}{2}\begin{pmatrix} V_5(r) + V_j(r) & V_j(r) - V_5(r) \\ V_j(r) - V_5(r) & V_5(r) + V_j(r) \end{pmatrix},$$
 
-*(For $m_Q = 20\,\mathrm{GeV}$, the ground-state eigenvalue `-527.28 MeV` is accurate, whereas the inward–outward matching point $r_m = 2.16\,\mathrm{fm}$ lies deep in the $e^{-10r}$ tail so the printed $P(BB^*)$/$r_{\mathrm{rms}}$ diagnostic is suppressed here.)*
+with $\mu = m_b/2$, $m_b = 4.977\,\mathrm{GeV}$, $m_B = 5.280\,\mathrm{GeV}$, $m_{B^*} = 5.325\,\mathrm{GeV}$, $\alpha_5 = 0.34 \pm 0.03$, $d_5 = 0.45^{+0.12}_{-0.10}\,\mathrm{fm}$, $\alpha_j = 0.10 \pm 0.07$, and $d_j = 0.28 \pm 0.17\,\mathrm{fm}$.
 
-Three key physical findings emerge: (i) the central binding `-52.95 MeV` (envelope `[-96.8, -17.0] MeV`) agrees within $1\sigma$ with Bicudo–Scheunert–Wagner's `-59^{+30}_{-38} MeV` and confirms insensitivity to $V_j$ (`-52.45 MeV` at $\alpha_j = 0$); (ii) the $45\,\mathrm{MeV}$ $B^* - B$ splitting reduces binding by `18.35 MeV` and shifts $P(B^*B^*)$ from $50\%$ down to $34.0\%$; and (iii) **crucial constraint on Stump (`arXiv:2611.37496v1`)**: at the physical ETMC screening length $d_5 = 0.45\,\mathrm{fm}$ (even up to $d_5 = 0.57\,\mathrm{fm}$), the static screened-Coulomb potential yields $a_0 = +0.26\text{–}+0.79\,\mathrm{fm}$ with **no** second bound or virtual state; a shallow virtual pole at $\sim -2\,\mathrm{MeV}$ only appears if the screening range is roughly doubled ($d_5 \approx 0.8\text{–}1.0\,\mathrm{fm}$). This indicates that any physical near-threshold virtual state in $BB^*$ requires long-range dynamics (e.g., pion exchange or coupled-channel $B^*B^*$ molecular attraction) beyond the short-range ETMC static potential.
+**Sign reconciliation with Fig. 2 of `arXiv:1612.02758v1`:** Although Eq. (11) writes $V_X(r) = -(\alpha_X/r) e^{-(r/d_X)^2}$ for both $X = 5, j$ and Sec. IV.C prints $\alpha_j = 0.10 \pm 0.07$ without a minus sign (alongside the subscript typo `d_5` for `d_j`, and Eq. (17) omitting the factor of $\frac{1}{2}$ present in Eq. (14b)), **Sec. II.A** states that for $I = 0$, $V_5$ is attractive and $V_j$ is **repulsive**, and **Figure 2** (`potentials.pdf`) unambiguously plots $V_5(r) < 0$ (green) and $V_j(r) > 0$ (blue, reaching $\approx +0.099\,\mathrm{GeV}$ at $r = 0.15\,\mathrm{fm}$, matching $+(\alpha_j/r) e^{-(r/d_j)^2} = +0.0987\,\mathrm{GeV}$). Our solver therefore enforces
+
+$$V_5(r) = -\frac{\alpha_5}{r} e^{-(r/d_5)^2} < 0, \qquad V_j(r) = +\frac{\alpha_j}{r} e^{-(r/d_j)^2} > 0,$$
+
+and retains a diagnostic row with flipped $V_j < 0$ solely to quantify sensitivity.
+
+**Coupled-channel bound-level counting & exact Sheet-II virtual poles:** Bound levels of the **coupled $2\times 2$** system are counted directly across $[1.25\,E_0(V_5),\, -0.02\,\mathrm{MeV}]$ via Gram-Schmidt-stabilized inward–outward $4\times 4$ RK4 Wronskian shooting with adaptive matching point $r_m = \mathrm{clamp}(1.2/\max(0.4,\kappa_1),\, 0.12,\, 2.0)\,\mathrm{fm}$ (separately from $V_5$-only counts), and independently cross-checked against an interleaved symmetric banded finite-difference matrix (`scipy.linalg.eig_banded`, matching all 8 checked cases in bound-level count, ground/excited energies to $\le 2.0\,\mathrm{MeV}$, and $P(BB^*)$ to $\le 0.002$). Unphysical Sheet-II virtual poles are searched directly on $\kappa_1 \in [0.0005, 2.5]\,\mathrm{fm}^{-1}$ ($E = -\kappa_1^2/(2\mu)$) using positive-diagonal Gram-Schmidt outward RK4 integration imposing a **growing** $BB^*$ channel ($u_1'(r_{\mathrm{end}}) - \kappa_1 u_1(r_{\mathrm{end}}) = 0$) and a **decaying** $B^*B^*$ channel ($u_2'(r_{\mathrm{end}}) + \kappa_2 u_2(r_{\mathrm{end}}) = 0$, $\kappa_2 = \sqrt{2\mu(\Delta_{B^*B} - E)}$), verified for stability under $r_{\mathrm{end}} \to r_{\mathrm{end}} + 1.0\,\mathrm{fm}$ (all reported poles shift by $< 0.007\,\mathrm{MeV}$, and $< 3\times 10^{-8}\,\mathrm{MeV}$ for $d_5 \ge 0.80\,\mathrm{fm}$):
+
+| Case | $(\alpha_5, d_5\,[\mathrm{fm}])$ | $m_Q$ (GeV) | $N_b^{2\times 2}$ ($N_b^{V_5}$) | Coupled bound (MeV) | $\Delta E_{V_5}$ (MeV) | $P(BB^*)$ | $P(B^*B^*)$ | $r_{\mathrm{rms}}(bb)$ (fm) | $a_0$ (fm) | $r_0$ (fm) | Exact Sheet-II virt. (MeV) | ERE virt. (MeV) |
+|---|---|---:|---:|---|---:|---:|---:|---:|---:|---:|---|---|
+| Central ($V_j>0$) | `(0.34, 0.45)` | `4.977` | `1` (`1`) | **`-52.13`** | `-71.37` | `0.626` | `0.374` | `0.395` | `+0.440` | `+0.003` | none | none |
+| Diag. ($V_j<0$) | `(0.34, 0.45)` | `4.977` | `1` (`1`) | `-52.95` | `-71.37` | `0.660` | `0.340` | `0.395` | `+0.433` | `-0.050` | none | none |
+| Shallow corner | `(0.31, 0.35)` | `4.977` | `1` (`1`) | `-11.18` | `-28.56` | `0.713` | `0.287` | `0.636` | `+0.851` | `+0.024` | none | none |
+| Deep corner | `(0.37, 0.57)` | `4.977` | `1` (`1`) | `-96.73` | `-116.49` | `0.597` | `0.403` | `0.345` | `+0.262` | `-0.116` | none | none |
+| $\alpha_j = 0$ | `(0.34, 0.45)` | `4.977` | `1` (`1`) | `-52.46` | `-71.37` | `0.640` | `0.360` | `0.395` | `+0.437` | `-0.017` | none | none |
+| $m_Q = 1.6$ | `(0.34, 0.45)` | `1.600` | `0` (`0`) | unbound | `+0.84` | — | — | — | `-0.283` | `+0.439` | **`-102.61`** | `-132.58` |
+| $m_Q = 3.0$ | `(0.34, 0.45)` | `3.000` | `1` (`1`) | `-0.32` | `-10.30` | `0.950` | `0.050` | `3.231` | `+6.458` | `+0.154` | none | none |
+| $m_Q = 10.0$ | `(0.34, 0.45)` | `10.00` | `1` (`1`) | `-218.91` | `-237.46` | `0.544` | `0.456` | `0.188` | `-0.306` | `+2.199` | **`-7.83`** | `-6.87` |
+| $m_Q = 20.0$ | `(0.34, 0.45)` | `20.00` | `2` (`2`) | **`-528.57, -48.07`** | `-529.21, -65.33` | `0.520` | `0.480` | `0.098` | `+0.311` | `+0.169` | none | none |
+| $d_5 = 0.80$ | `(0.34, 0.80)` | `4.977` | `1` (`1`) | `-93.75` | `-113.68` | `0.597` | `0.403` | `0.379` | `-0.016` | `+973.2` | **`-13.82`** | `-1.01` *(invalid)* |
+| $d_5 = 1.00$ | `(0.34, 1.00)` | `4.977` | **`1`** (`2`) | **`-103.17`** | `-123.19, -0.50` | `0.593` | `0.407` | `0.383` | `-1.730` | `+2.722` | **`-1.16`** | `-1.13` |
+
+Three precise findings follow: (i) the reconciled central binding `-52.13 MeV` (corner envelope `[-96.73, -11.18] MeV`, vs. `-52.95 MeV` if $V_j$ is flipped negative) agrees within $1\sigma$ with Bicudo–Scheunert–Wagner's `-59^{+30}_{-38}\,\mathrm{MeV}$ (with $V_j$ repulsion contributing only `+0.33 MeV` centrally, though `+5.82 MeV` at the shallow corner where $\alpha_j = 0.17, d_j = 0.45\,\mathrm{fm}$ is largest); (ii) the $45\,\mathrm{MeV}$ $B^* - B$ splitting reduces central binding by `19.25 MeV` relative to $V_5$-only (`-71.37 MeV`) and shifts $P(B^*B^*)$ down to `37.4%`, while at $m_Q = 20\,\mathrm{GeV}$ the adaptive matching point cleanly recovers the expected heavy-quark limit ($P(BB^*) = 0.520$, $P(B^*B^*) = 0.480$, $r_{\mathrm{rms}} = 0.098\,\mathrm{fm}$, two coupled bound levels `-528.57, -48.07 MeV`); and (iii) **direct Sheet-II continuation is essential**: at $d_5 = 0.80\,\mathrm{fm}$, $a_0 \approx -0.016\,\mathrm{fm}$ drives a near-threshold effective-range blowup ($r_0 = 973\,\mathrm{fm}$), making the 2-parameter ERE pole (`-1.01 MeV`) spurious compared with the exact Sheet-II pole (`-13.82 MeV`), and at $d_5 = 1.00\,\mathrm{fm}$ the **coupled** system supports only **one** bound level (`-103.17 MeV`, **not** two; the `-0.50 MeV` 2nd level belongs solely to $V_5$-only) plus a Sheet-II virtual pole at `-1.16 MeV` (shift $1.5\times 10^{-10}\,\mathrm{MeV}$). *(Scope withdrawal: we explicitly **withdraw** our earlier inference that a physical near-threshold virtual state requires additional long-range dynamics. Short-range potentials can generate arbitrarily shallow bound or virtual poles near threshold crossings, and static BO omits finite-mass/light-quark dynamics, OPE, and higher thresholds; finding no virtual pole at the fixed central ETMC parameters `(0.34, 0.45)` establishes only a property of that specific parameter point.)*
 
 ### 3.2 80-dps Arb Audit of Stump (`arXiv:2611.37496v1`) Shallow Virtual State
 
@@ -207,18 +234,39 @@ From Stump's Eq. (6.22) (thesis p. 71), $a_0 = -1.7(8)_{\mathrm{stat}}(5)_{\math
 - $B_v = \kappa^2/(2\mu) = 2.0345\,\mathrm{MeV}$ with linear-propagated uncertainties $\sigma_{\mathrm{stat}} = 1.767\,\mathrm{MeV}$ and $\sigma_{\mathrm{sys}} = 1.124\,\mathrm{MeV}$ (matching Stump's printed `2(2)_stat(1)_sys MeV`, a $\approx 0.97\sigma$ fluctuation from threshold).
 - **OPE left-hand-cut proximity:** At $m_\pi = 420\,\mathrm{MeV}$, $\kappa_{\mathrm{lhc}} = m_\pi/2 = 210\,\mathrm{MeV}$ ($E_{\mathrm{lhc}} = -8.151\,\mathrm{MeV}$), so $\kappa/\kappa_{\mathrm{lhc}} = 0.4996 < 1$ (barely inside the ERE convergence disk). At physical $m_\pi = 135\,\mathrm{MeV}$, $E_{\mathrm{lhc}} = -0.859\,\mathrm{MeV}$ and $\kappa/\kappa_{\mathrm{lhc}} = 1.554 > 1$ (outside the ERE disk).
 
-### 3.3 Inverse-Variance Weighted Meta-Analysis of Lattice QCD $T_{bb}$ Determinations (2017–2026)
+### 3.3 Correlated Random-Effects Meta-Analysis of Non-Superseded Lattice QCD $T_{bb}$ Determinations (2017–2026)
 
-Combining 10 physical-point extrapolated lattice QCD determinations (plus 3 finite-$m_\pi$ RHQ points and static BO for comparison) via 80-dps `mpmath` IVW statistics reveals that the apparent `50–190 MeV` literature discrepancy is overwhelmingly a **correlator-methodology effect** (asymmetric-sink/wall-source NRQCD vs. symmetric/box-sink/RHQ/HAL-coupled), **not** an RHQ-vs-NRQCD heavy-quark-action discrepancy:
+To avoid double counting superseded results and omitted systematic uncertainties, we **exclude** Francis et al. 2017 (`arXiv:1607.05214`, `189(10) MeV`) from the active sample because Colquhoun et al. 2024 (`arXiv:2407.08816`) explicitly supersedes it on the PACS-CS ensembles (replacing wall-local sinks with box sinks and adding ensembles E7/E9), and we **include** the full `± 20 MeV` systematic uncertainty of Aoki et al. HAL QCD 2023 (`arXiv:2306.03565`, Eq. `eq:bindingenergy_phys_sys`: $83.0 \pm 10.2_{\mathrm{stat}} \pm 20_{\mathrm{sys}}\,\mathrm{MeV}$, quadrature $\sigma = 22.451\,\mathrm{MeV}$). Finite-$m_\pi$ single-ensemble determinations (`2510.17549` at $290\,\mathrm{MeV}$: `64(10)`; `2611.37496` at $420\,\mathrm{MeV}$: `53(8)`, `61(17) MeV`) are likewise kept separate from the $n = 9$ physical-point extrapolated pool:
 
-| Subset | $n$ | IVW mean $B$ (MeV) | $\chi^2 / \mathrm{dof}$ |
-|---|---:|---:|---:|
-| All physical-point studies | 10 | $122.0 \pm 5.5$ | $74.35 / 9 = 8.26$ |
-| Asymmetric-sink / wall-source NRQCD (`1607.05214`, `1810.12285`, `1904.04197`) | 3 | $178.5 \pm 9.0$ | $5.97 / 2 = 2.98$ |
-| Symmetric / box-sink NRQCD + RHQ + HAL-coupled + Static-BO | 7 | $87.6 \pm 7.0$ | $5.07 / 6 = 0.84$ |
-| RHQ + sym $3\times 3$ NRQCD across all $m_\pi$ (`2510.17549`, `2603.12418`, `2611.37496`) | 5 | $60.0 \pm 5.5$ | $1.92 / 4 = 0.48$ |
+| Study | Ensemble family | Methodology | $B$ (MeV) | $\sigma_{\mathrm{stat}}$ | $\sigma_{\mathrm{sys}}$ | $\sigma_{\mathrm{tot}}$ (MeV) |
+|---|---|---|---:|---:|---:|---:|
+| Junnarkar+ 2019 (`1810.12285`) | `MILC-HISQ` | wall-local NRQCD | `143.0` | `34.0` | — | `34.00` |
+| Leskovec+ 2019 (`1904.04197`) | `RBC/UKQCD` | asym $5\times 3$ NRQCD | `128.0` | `24.0` | `10.0` | `26.00` |
+| Colquhoun+ 2024 (`2407.08816`) | `PACS-CS` | box-sink NRQCD | `115.0` | `17.0` | — | `17.00` |
+| Alexandrou+ 2024 (`2404.03588`) | `MILC-HISQ` | sym $5\times 5$ NRQCD | `100.0` | `10.0` | `+51/-36` (sym `43.5`) | `44.63` |
+| Tripathy+ 2025 (`2503.09760`) | `MILC-HISQ` | Lüscher NRQCD | `116.0` | `+36/-30` (sym `33.0`) | — | `33.00` |
+| Aoki+ HAL QCD 2023 (`2306.03565`) | `PACS-CS` | coupled HAL QCD | `83.0` | `10.2` | `20.0` | `22.45` |
+| Hoffmann–Meinel 2026 (`2603.12418`) | `RBC/UKQCD` | sym $3\times 3$ NRQCD | `74.0` | `17.0` | `10.0` | `19.72` |
+| Hoffmann–Meinel 2026 (`2603.12418`) | `RBC/UKQCD` | sym $3\times 3$ RHQ | `76.0` | `23.0` | — | `23.00` |
+| Bicudo+ 2017 (`1612.02758`) | `ETMC-Nf2` | static $2\times 2$ BO | `59.0` | `+30/-38` (sym `34.0`) | — | `34.00` |
 
-The tension between asymmetric-sink NRQCD and the symmetric/RHQ/HAL/BO subset is **$7.96\sigma$**, whereas Hoffmann & Meinel's controlled RHQ vs. NRQCD comparison (`arXiv:2603.12418`, `-76 ± 23` vs. `-74 ± 17 ± 10 MeV`) agrees to **$0.066\sigma$**.
+*(Excluded superseded result: Francis+ 2017 `1607.05214`, `189(10) MeV`, PACS-CS wall-local NRQCD — explicitly superseded by Colquhoun+ 2024 `2407.08816`. Because shared gauge ensembles induce correlations — e.g., `2603.12418` reanalyzes the $3\times 3$ sub-blocks of `1904.04197` and shares 5/7 RBC/UKQCD ensembles across NRQCD/RHQ; `2407.08816` and `2306.03565` share PACS-CS ensembles; `1810.12285`, `2404.03588`, and `2503.09760` draw from the MILC HISQ suite — we report DerSimonian–Laird random effects, correlated GLS across $\rho \in [0, 0.7]$, and deduplicated one-per-family samples.)*
+
+**Pooled estimates accounting for between-study variation and within-family correlations:**
+
+| Model / Sample | $n$ | FE mean (MeV) | $Q / \mathrm{dof}$ | $I^2$ | $\tau$ (MeV) | RE mean (MeV) |
+|---|---:|---:|---:|---:|---:|---:|
+| All non-superseded ($\rho = 0$) | 9 | `97.5 ± 8.3` | `8.54 / 8 = 1.07` | `6.3%` | `6.6` | `97.5 ± 8.7` |
+| GLS within-family $\rho = 0.3$ | 9 | `96.8 ± 9.8` | `10.33 / 8` | — | `12.6` | `96.5 ± 11.0` |
+| GLS within-family $\rho = 0.5$ | 9 | `96.4 ± 10.6` | `13.32 / 8` | — | `16.8` | `95.9 ± 12.5` |
+| GLS within-family $\rho = 0.7$ | 9 | `96.3 ± 11.1` | `20.65 / 8` | — | `20.9` | `95.6 ± 13.9` |
+| Deduplicated 4-family (`HM-RHQ, Colq, Trip, BSW`) | 4 | `98.0 ± 11.8` | `3.53 / 3 = 1.18` | `15.0%` | `10.6` | `96.6 ± 13.3` |
+| Alt. 4-family (`HM-RHQ, Colq, Alex, BSW`) | 4 | `95.7 ± 12.2` | `3.20 / 3 = 1.07` | `6.2%` | `6.8` | `94.9 ± 12.9` |
+| Alt. 4-family (`HM-RHQ, HAL, Trip, BSW`) | 4 | `82.3 ± 13.3` | `1.59 / 3 = 0.53` | `0.0%` | `0.0` | `82.3 ± 13.3` |
+| Alt. 4-family (`HM-NRQCD, HAL, Alex, BSW`) | 4 | `77.0 ± 13.0` | `0.64 / 3 = 0.21` | `0.0%` | `0.0` | `77.0 ± 13.0` |
+| 3 full-QCD families (`HM-RHQ, Colq, Trip`) | 3 | `103.4 ± 12.6` | `2.03 / 2 = 1.02` | `1.5%` | `2.9` | `103.3 ± 12.8` |
+
+**Descriptive subgroup summary (no causal attribution):** Once superseded Francis+ 2017 (`189 MeV`) is excluded and HAL QCD's `± 20 MeV` systematic uncertainty is included, overall heterogeneity drops sharply from the naive pooled value to $Q/\mathrm{dof} = 1.07$ ($\rho = 0$; $Q = 20.65/8$ at $\rho = 0.7$). Descriptively, the $n = 2$ remaining asymmetric/wall-local determinations (`1810.12285`, `1904.04197`) give an IVW mean of `133.5 ± 20.7 MeV` ($Q = 0.12/1$, $\tau = 0$), while the $n = 7$ symmetric/box-sink/HAL-coupled/BO determinations give `90.6 ± 9.1 MeV` ($Q = 4.79/6$, $\tau = 0$) — a **descriptive** difference of `43.0 ± 22.6 MeV` (uncorrelated SE). Because correlator methodology is confounded across studies with heavy/light quark actions, lattice spacings, chiral/continuum extrapolations, finite-volume treatments, and shared `RBC/UKQCD`/`MILC-HISQ` ensembles, this subgroup comparison does **not** isolate a causal correlator-method effect (and we withdraw the earlier `7.96σ` split claim). Likewise, Hoffmann & Meinel's same-ensemble RHQ vs. NRQCD results (`76 ± 23` vs. `74 ± 17 ± 10 MeV`) differ by `2.0 MeV` (uncorrelated quadrature `30.3 MeV`, an upper scale only because the cross-action covariance across 5/7 shared ensembles is unpublished).
 
 ---
 
@@ -256,4 +304,4 @@ Every status (`agrees` / `discrepancy`) in `data/certificates.json` (`theorem5.c
 - **`A11` (discrepancy, card source `arXiv:2601.11986v2`, Table II, p. 10):** Five values exceeding `300 fb^-1` are printed numerically despite the caption stating `"-"` denotes `> 300 fb^-1`.
 - **`A12` (discrepancy, card source `arXiv:2601.11986v2`, Table II, p. 10):** $\mathcal{L}_{5\sigma}/\mathcal{L}_{3\sigma} \in [2.691, 2.746]$ vs. exact $25/9 = 2.778$ (`1.1–3.1%` systematic deficit).
 
-Manual-reading-only items `M1`–`M10` (including `arXiv:2601.11986v2` Sec. IV p. 7 printing `0.5 nb` instead of `0.3 nb`, Table IV caption p. 11 printing `Run 4` instead of `Run 5`, and `arXiv:1612.02758v1` Sec. III.B printing `d_5` for `d_j`) are catalogued in `data/certificates.json` and `sources.md`.
+Manual-reading-only items `M1`–`M10` (including `arXiv:2601.11986v2` Sec. IV p. 7 printing `0.5 nb` instead of `0.3 nb`, Table IV caption p. 11 printing `Run 4` instead of `Run 5`, `arXiv:1612.02758v1` Eq. (11)/Sec. IV.C `V_j` sign convention vs. Fig. 2, `d_5` for `d_j`, and Eq. (17) omitted `1/2`, Colquhoun+ 2024 supersession of Francis+ 2017, and Aoki+ HAL QCD `± 20 MeV` systematic error) are catalogued in `data/certificates.json` and `sources.md`.

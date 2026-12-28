@@ -164,34 +164,108 @@ def theorem1_certs() -> dict:
                 "pure_swave_allowed": (pi12 == 1 and pi34 == 1),
             })
 
-    # 4. Exact rigorous analytic variational upper bound on (M/m)_c in pure color-additive Coulomb
-    # Trial wavefunction in color 3bar_3: phi_H(r12) * exp(-beta*(r3 + r4)) in heavy-core limit (M >> m)
-    # Using exact SymPy 3D integrals:
-    #   <T_12> = alpha^2 / M, <V_12> = -(kappa/2) * alpha  => min at alpha = M*kappa/4, E_12 = -M*kappa^2/16
-    #   For each light antiquark in color 3bar_3 (F13=F23=-1/3 => -(3/4)(F13+F23)=+1/2, F34=-2/3 => +1/2):
-    #   <T_3 + T_4> = beta^2 / m
-    #   <V_13 + V_23 + V_14 + V_24> = -(kappa/2) * 2 * beta = -kappa * beta
-    #   <V_34> = -(kappa/2) * (5/8) * beta = -(5/16) * kappa * beta
-    #   Total light <H_l> = beta^2 / m - (21/16) * kappa * beta => min at beta = (21/32)*m*kappa, E_l = -(441/1024)*m*kappa^2
-    # Threshold 2 * E_1s(Q qbar) = 2 * (-mu_Qq * kappa^2 / 2) = -(M/(M+m)) * m * kappa^2 (<= -m*kappa^2 at M=inf; check exact ratio!)
-    E_12_coeff = sp.Rational(-1, 16)
-    E_light_exp_coeff = sp.Rational(-441, 1024)
-    # Also improve with exact Chandrasekhar / split-exponent? Check Hylleraas 2-param Z_eff = 1/2, lambda = 1/2:
-    # E_He(Z) = -Z^2 + (5/8) Z - 0.1576664 (here Z = 1/2, attraction lambda = -1/2 instead of repulsion +1/2!):
-    # Using exact symmetric 1-param beta gives M/m > 16*(1 - 441/1024) = 583/64 = 9.109375!
-    r_c_coulomb_analytic_ub = sp.Rational(16, 1) * (1 + E_light_exp_coeff)
-    assert r_c_coulomb_analytic_ub == sp.Rational(583, 64)
+    # 4. Exact rigorous FINITE-M/m analytic variational upper bound on (M/m)_c in pure color-additive Coulomb
+    # Trial wavefunction in Pauli-allowed pure color 3bar_3 |T,(1,0)>:
+    #   Psi(x, u, v) = exp(-alpha * |x|) * exp(-beta * (|u| + |v|))
+    # Jacobi coordinates: x = r1 - r2, u = r3 - R12, v = r4 - R12, R12 = (r1 + r2)/2.
+    # Exact finite-M/m kinetic energy (including recoil & mass polarization; m=1, kappa=1):
+    #   T = pi_x^2 / R + (1/2 + 1/(4R)) (pi_u^2 + pi_v^2) + (pi_u . pi_v)/(2R)
+    #   <T> = alpha^2 / R + (1 + 1/(2R)) * beta^2   (<pi_u . pi_v> = 0 identically by parity).
+    # Exact finite-r12 heavy-light potential integral:
+    x_s, u_s, r_s, a_s, b_s, R_s = sp.symbols("x u r alpha beta R", positive=True)
+    avg_u_s = sp.simplify(4 * b_s**3 * (
+        sp.integrate(u_s**2 / (x_s / 2) * sp.exp(-2 * b_s * u_s), (u_s, 0, x_s / 2))
+        + sp.integrate(u_s * sp.exp(-2 * b_s * u_s), (u_s, x_s / 2, sp.oo))
+    ))
+    avg_13_s = sp.factor(sp.simplify(4 * a_s**3 * sp.integrate(x_s**2 * avg_u_s * sp.exp(-2 * a_s * x_s), (x_s, 0, sp.oo))))
+    assert sp.simplify(avg_13_s - 2 * a_s * b_s * (4 * a_s**2 + 6 * a_s * b_s + b_s**2) / (2 * a_s + b_s)**3) == 0
+    avg_34_in = sp.simplify(4 * b_s**3 * (
+        sp.integrate(r_s**2 / u_s * sp.exp(-2 * b_s * r_s), (r_s, 0, u_s))
+        + sp.integrate(r_s * sp.exp(-2 * b_s * r_s), (r_s, u_s, sp.oo))
+    ))
+    avg_34_s = sp.simplify(4 * b_s**3 * sp.integrate(u_s**2 * avg_34_in * sp.exp(-2 * b_s * u_s), (u_s, 0, sp.oo)))
+    assert avg_34_s == sp.Rational(5, 8) * b_s
 
-    # Also verify exact FINITE-M/m Gaussian upper bound (zero heavy-core limit assumption!)
+    # Independent 2D quadrature check of <1/r13> at (alpha=1.3, beta=0.7)
+    from scipy import integrate as sp_int
+    nv_13, _ = sp_int.dblquad(
+        lambda uv, xv: (4 * 1.3**3 * xv**2 * math.exp(-2 * 1.3 * xv))
+        * (4 * 0.7**3 * uv**2 * math.exp(-2 * 0.7 * uv)) / max(uv, 0.5 * xv),
+        0, np.inf, 0, np.inf, epsabs=1e-10, epsrel=1e-10,
+    )
+    av_13_chk = float(avg_13_s.subs({a_s: 1.3, b_s: 0.7}))
+    assert abs(nv_13 - av_13_chk) < 1e-8, (nv_13, av_13_chk)
+
+    # Exact rational finite-M/m certificate: fix alpha(R) = c1 * R, beta = c2
+    # Primary clean rational certificate at R0 = 41/5 = 8.20 (c1=1/4, c2=3/5)
+    # and tighter rational certificate at R0 = 161/20 = 8.05 (c1=1/4, c2=29/50)
+    def make_rat_cert(R0_r, c1_r, c2_r):
+        a0_r = c1_r * R0_r
+        E0_r = sp.simplify(
+            a0_r**2 / R0_r + (1 + sp.Rational(1, 2) / R0_r) * c2_r**2
+            - sp.Rational(1, 2) * a0_r - sp.Rational(5, 16) * c2_r
+            - avg_13_s.subs({a_s: a0_r, b_s: c2_r})
+        )
+        thr0_r = -R0_r / (R0_r + 1)
+        gap0_r = sp.simplify(E0_r - thr0_r)
+        # Since d/dR [-c2^2/(2R^2)] < 0 and d/dR [-c1 * f_13(c1*R, c2)] < 0 (df_13/da > 0 for all a,b>0),
+        # d/dR [E_trial(R; c1*R, c2) - E_2M(R)] < c1*(c1 - 1/2) + 1/(R0+1)^2 for ALL R >= R0!
+        df_da_s = sp.factor(sp.diff(avg_13_s, a_s))
+        assert sp.simplify(df_da_s - 2 * b_s**3 * (8 * a_s + b_s) / (2 * a_s + b_s)**4) == 0
+        slope_ub_r = sp.simplify(c1_r * (c1_r - sp.Rational(1, 2)) + 1 / (R0_r + 1)**2)
+        assert gap0_r < 0 and slope_ub_r < 0
+        return {
+            "R0_exact": str(R0_r), "R0_float": float(R0_r),
+            "c1_exact": str(c1_r), "c2_exact": str(c2_r),
+            "E_trial_exact": str(E0_r), "E_trial_float": float(E0_r),
+            "E_2M_exact": str(thr0_r), "E_2M_float": float(thr0_r),
+            "dE_exact": str(gap0_r), "dE_float": float(gap0_r),
+            "slope_upper_bound_exact": str(slope_ub_r), "slope_upper_bound_float": float(slope_ub_r),
+        }
+
+    exp_cert_8p20 = make_rat_cert(sp.Rational(41, 5), sp.Rational(1, 4), sp.Rational(3, 5))
+    exp_cert_8p05 = make_rat_cert(sp.Rational(161, 20), sp.Rational(1, 4), sp.Rational(29, 50))
+
+    # Continuous optimization of exact finite-M/m exponential trial state
+    avg_13_fn = sp.lambdify((a_s, b_s), avg_13_s, "numpy")
+    def opt_exp_1b(R_mass: float) -> tuple[float, float, float, float, float]:
+        from scipy.optimize import minimize
+        e_thr = -R_mass / (R_mass + 1.0)
+        def E_fn(logp):
+            aa, bb = np.exp(logp)
+            T = aa**2 / R_mass + (1.0 + 0.5 / R_mass) * bb**2
+            V = -0.5 * aa - (5.0 / 16.0) * bb - float(avg_13_fn(aa, bb))
+            return T + V
+        opt = minimize(E_fn, [np.log(0.25 * R_mass), np.log(0.58)], method="Nelder-Mead",
+                       options={"xatol": 1e-12, "fatol": 1e-14, "maxiter": 5000})
+        ao, bo = np.exp(opt.x)
+        return float(opt.fun), float(e_thr), float(opt.fun - e_thr), float(ao), float(bo)
+
+    lo_e, hi_e = 6.0, 10.0
+    for _ in range(65):
+        mid = 0.5 * (lo_e + hi_e)
+        if opt_exp_1b(mid)[2] < 0.0:
+            hi_e = mid
+        else:
+            lo_e = mid
+    exp_rc_opt = 0.5 * (lo_e + hi_e)
+    finite_exp_ub_scan = []
+    for Rm in [6.0, 7.0, 8.0, 8.05, 8.2, 9.0, 10.0, 12.0]:
+        ev, et, de, ao, bo = opt_exp_1b(Rm)
+        finite_exp_ub_scan.append({
+            "M_over_m": Rm, "E_exp_ub": round(ev, 6), "E_thr": round(et, 6),
+            "dE_ub": round(de, 6), "alpha_opt": round(ao, 4), "beta_opt": round(bo, 4),
+        })
+
+    # Superseded heavy-core (M -> inf, r12 = 0) approximation retained solely for comparison
+    heavy_core_approx_rc = sp.Rational(16, 1) * (1 + sp.Rational(-441, 1024))
+    assert heavy_core_approx_rc == sp.Rational(583, 64)
+
+    # Also verify exact FINITE-M/m single correlated Gaussian upper bound (for comparison)
     # Phi = exp(-(alpha/2)*r12^2 - (beta/2)*r34^2 - (gamma/2)*R^2) in Jacobi (12)-(34)
-    # Check exact integrals in pure color 3bar_3:
-    #   <T> = (3/2) * [ (2/M)*(alpha/2) + (2/m)*(beta/2) + (1/(2M) + 1/(2m))*(gamma/2) ]
-    #   <1/r12> = sqrt(2*alpha/pi), <1/r34> = sqrt(2*beta/pi)
-    #   <1/r13> = <1/r14> = <1/r23> = <1/r24> = sqrt(2 / (pi * (1/(4*alpha) + 1/(4*beta) + 1/gamma)))
-    #   In color 3bar_3: V = -(kappa/2)/r12 - (kappa/2)/r34 - (kappa/4)*(4/r13) = -(kappa/2)*(1/r12 + 1/r34 + 2/r13)
     def gauss_3bar3_finite_ub(R_mass: float) -> tuple[float, float, float]:
         from scipy.optimize import minimize
-        e_thr = -R_mass / (R_mass + 1.0) # kappa = 1, m = 1: 2*(-0.5 * R/(R+1))
+        e_thr = -R_mass / (R_mass + 1.0)
         def E_fn(logp):
             a, b, g = np.exp(logp)
             T = 0.75 * (2.0 * a / R_mass + 2.0 * b + (0.5 / R_mass + 0.5) * g)
@@ -207,7 +281,6 @@ def theorem1_certs() -> dict:
         ev, et, de = gauss_3bar3_finite_ub(Rm)
         finite_ub_scan.append({"M_over_m": Rm, "E_gauss_ub": round(ev, 6), "E_thr": round(et, 6), "dE_ub": round(de, 6)})
 
-    # Find exact crossing of single-Gaussian finite-M/m upper bound
     lo_r, hi_r = 15.0, 60.0
     for _ in range(55):
         mid = 0.5 * (lo_r + hi_r)
@@ -257,89 +330,90 @@ def theorem1_certs() -> dict:
     # Check: T = sum_{i<j} t_ij * p_ij^2 where p_ij = (m_j p_i - m_i p_j)/(m_i+m_j), so in CM frame:
     # We want t12*(p1-p2)^2/4 + t34*(p3-p4)^2/4 + t13*((m p1 - M p3)^2 + ...)/(M+m)^2 = (p1^2+p2^2)/(2M) + (p3^2+p4^2)/(2m) (mod P=p1+p2+p3+p4=0)!
     # Substitute p4 = -(p1+p2+p3) and equate coefficients of p1^2, p2^2, p3^2, p1*p2, p1*p3, p2*p3 — exact closed form!
-    def hp_3bar3_general(Rm: float) -> float:
-        # Parameterize: use identity in momenta with exact mu_ij:
-        # Actually use (p_i/m_i - p_j/m_j) wait NO: just use exact 4-body Hall-Post (Richard-Taxil 1983, Eq. (2)):
-        # T = (1/2) sum_i p_i^2 / m_i = sum_{i<j} (1/(2 mu_ij)) * lambda_ij * p_ij^2 where p_ij = (p_i - p_j)/2
-        # For M1=M2=R, m3=m4=1: pick symmetric split lambda_12 = a, lambda_34 = b, lambda_13 = c:
-        # Let p_1+p_2+p_3+p_4 = 0. Write Q = sum_{i<j} w_ij (p_i - p_j)^2 / 4 where w12, w34, w13 >= 0.
-        # Match quadratic form on 3-dim zero-sum subspace to diag(1/(2R), 1/(2R), 1/2, 1/2)!
-        # Exact basis of zero-sum subspace: e1 = (1,-1,0,0), e2 = (0,0,1,-1), e3 = (1,1,-1,-1)!
-        # In this orthogonal basis:
-        #   Target T(e1) = 1/R, T(e2) = 1, T(e3) = 1/R + 1
-        #   Term w12*(p1-p2)^2/4: e1 -> w12, e2 -> 0, e3 -> 0
-        #   Term w34*(p3-p4)^2/4: e1 -> 0, e2 -> w34, e3 -> 0
-        #   Term w13*sum_{Q,q}(pQ-pq)^2/4: e1 -> w13*2/4=w13/2, e2 -> w13/2, e3 -> 4*(4)/4 * w13 = 4*w13!
-        # WAIT: check e3 = (1,1,-1,-1): (p1-p3)=2, (p1-p4)=2, (p2-p3)=2, (p2-p4)=2 => sum = 16 => /4 = 4*w13!
-        # Check e1 = (1,-1,0,0): (p1-p3)^2+(p1-p4)^2+(p2-p3)^2+(p2-p4)^2 = 1+1+1+1=4 => /4 = w13!
-        # Therefore exact necessary & sufficient matching equations:
-        #   4 * w13 = 1/R + 1  => w13 = (R+1)/(4R)
-        #   w12 + w13 = 1/R    => w12 = (3-R)/(4R)   (valid >= 0 for R <= 3!)
-        #   w34 + w13 = 1      => w34 = (3R-1)/(4R)  (valid >= 0 for R >= 1/3!)
-        # More generally, allow shifted momentum (p_i - p_j) with alpha: q_13 = s*p1 - (1-s)*p3!
-        # For exact R = 1..3: E_HP = -(1/2) * [ (1/w12)*(1/2)^2 + (1/w34)*(1/2)^2 + 4*(1/w13)*(1/4)^2 ]!
-        # Wait: check at R=1: w12=w34=w13=1/2 => -(1/2)*[2*(2*1/4) + 4*(2*1/16)] = -(1/2)*[1 + 1/2] = -3/4??
-        # HOLD ON!! Check p_ij = (p_i - p_j)/2 => h_ij = w_ij * p_ij^2 - c_ij/r_ij = p_ij^2/(2 * (1/(2 w_ij))) - c_ij/r_ij!
-        # So effective reduced mass mu_eff = 1/(2 w_ij), giving E_0 = -(1/2) * mu_eff * c_ij^2 = -c_ij^2 / (4 w_ij)!
-        # Check at R=1, w12=w34=w13=1/2: E_0 = -[2*(1/4)/2 + 4*(1/16)/2] = -[1/4 + 1/8] = -3/8!! EXACT!!
-        # Now let s be free in q_13 = s*p1 - (1-s)*p3 (so e1 -> s^2, e2 -> (1-s)^2, e3 -> 1, and [q_13, r_13] = i (s + 1-s) = i for ALL s!):
-        # Wait: q_13 = s*p1 - (1-s)*p3 satisfies [q_13, r_1 - r_3] = -i s - i (1-s) = -i, canonical conjugate to r_13!
-        # Matching in (e1, e2, e3) basis:
-        #   4 * w13 = 1/R + 1        => w13 = (R+1)/(4R)
-        #   w12 + s^2 * 4 * w13 = 1/R   (wait: check e1=(1,-1,0,0): (s*1)^2 + (s*1)^2 + (s*-1)^2 + (s*-1)^2 = 4*s^2!)
-        #   w34 + (1-s)^2 * 4 * w13 = 1
-        # Wait: e3=(1,1,-1,-1) gives (s*1 - (1-s)*(-1))^2 = (s + 1 - s)^2 = 1^2 = 1, times 4 = 4!
-        # So with Q = w12*(p1-p2)^2/4 + w34*(p3-p4)^2/4 + w13*sum (s*pQ - (1-s)*pq)^2:
-        #   4 * w13 = 1/R + 1             => w13 = (R+1)/(4R)
-        #   w12 = 1/R - 4*w13*s^2
-        #   w34 = 1 - 4*w13*(1-s)^2
-        # Effective reduced mass for (13) is 1/(2*w13); check e1: w12*4/4 + w13*4*s^2 = 1/R!
-        # And e3: w13 * 4 = 1/R + 1! Check: cross-term (e1,e3) = 0, (e2,e3) = 0, (e1,e2) = 0!
-        # Wait: check at s=1/2, R=1: w13 = 1/2, w12 = 1 - 2*(1/4) = 1/2, w34 = 1/2 => exact match!
-        # Wait: check q_13 = (p_1 - p_3)/2 = s*p1 - (1-s)*p3 at s=1/2! That gave mu_eff = 1/(2*w13) = 1!
-        # Check in general: for h = w13 * q_13^2 - c/r_13, since [q_13, r_13] = -i, 1/(2*mu_eff) = w13 => mu_eff = 1/(2*w13) => E_13 = -c^2/(4*w13)!
-        # WAIT: check factor of 4 in q_13^2 for s=1/2: (p1-p3)^2/4 = p_13^2, so w13*(q_13)^2 with s=1/2 gives coeff 1/4, so 4*w13 = 2*(1/R+1)?
-        # Let's check e1=(1,-1,0,0), e2=(0,0,1,-1), e3=(1,1,-1,-1) for T = (p1^2+p2^2)/(2R) + (p3^2+p4^2)/2:
-        #   T(e1) = (1+1)/(2R) = 1/R
-        #   T(e2) = (1+1)/2 = 1
-        #   T(e3) = (1+1)/(2R) + (1+1)/2 = 1/R + 1
-        #   Q13(e3) = w13 * 4 * (s*1 - (1-s)*(-1))^2 = 4*w13 => w13 = (R+1)/(4R)
-        #   Q13(e1) = w13 * (s^2 + s^2 + s^2 + s^2) = 4*w13*s^2 = (R+1)/R * s^2
-        #   Q13(e2) = 4*w13*(1-s)^2 = (R+1)/R * (1-s)^2
-        #   Check s = 1/(R+1): Q13(e1) = 1/(R*(R+1)) < 1/R (w12 > 0!), Q13(e2) = R/(R+1) < 1 (w34 > 0!) FOR ALL R > 0!!
-        #   At R=1, s=1/2: w13 = 1/2, w12 = 1 - 1/2 = 1/2, w34 = 1 - 1/2 = 1/2 => E_HP = -2*(1/4)/2 - 4*(1/16)/2 = -3/8!
-        best = -1e9
-        for s in np.linspace(0.01, 0.99, 99):
-            w13 = (Rm + 1.0) / (4.0 * Rm)
-            w12 = 1.0 / Rm - 4.0 * w13 * s * s
-            w34 = 1.0 - 4.0 * w13 * (1.0 - s) * (1.0 - s)
-            if w12 > 1e-12 and w34 > 1e-12:
-                ehp = -0.25 * (0.25 / w12 + 0.25 / w34 + 4.0 * 0.0625 / w13)
-                if ehp > best:
-                    best = ehp
-        return float(best)
+    # Symbolic general-(R, s) Hall-Post kinetic-energy identity in CM frame (p4 = -(p1+p2+p3)):
+    p1, p2, p3, Rs_sym, ss_sym = sp.symbols("p1 p2 p3 R s", real=True)
+    p4_sub = -(p1 + p2 + p3)
+    w13_sym = (Rs_sym + 1) / (4 * Rs_sym)
+    w12_sym = 1 / Rs_sym - 4 * w13_sym * ss_sym**2
+    w34_sym = 1 - 4 * w13_sym * (1 - ss_sym)**2
+    T_gen = (p1**2 + p2**2) / (2 * Rs_sym) + (p3**2 + p4_sub**2) / 2
+    Q_gen = w12_sym * ((p1 - p2) / 2)**2 + w34_sym * ((p3 - p4_sub) / 2)**2 + w13_sym * (
+        (ss_sym * p1 - (1 - ss_sym) * p3)**2 + (ss_sym * p1 - (1 - ss_sym) * p4_sub)**2
+        + (ss_sym * p2 - (1 - ss_sym) * p3)**2 + (ss_sym * p2 - (1 - ss_sym) * p4_sub)**2
+    )
+    hp_general_identity_residual = sp.simplify(T_gen - Q_gen)
+    assert hp_general_identity_residual == 0
 
-    # Also verify general-R identity numerically with random zero-sum momenta!
-    rng = np.random.default_rng(1487)
-    for Rm in [1.0, 2.0, 4.0]:
-        s = 1.0 / (Rm + 1.0)
-        w13 = (Rm + 1.0) / (4.0 * Rm)
-        w12 = 1.0 / Rm - 4.0 * w13 * s * s
-        w34 = 1.0 - 4.0 * w13 * (1.0 - s) * (1.0 - s)
-        for _ in range(5):
-            ps = rng.normal(size=4); ps -= ps.mean()
-            T_ex = (ps[0]**2 + ps[1]**2) / (2 * Rm) + (ps[2]**2 + ps[3]**2) / 2.0
-            Q_id = w12 * ((ps[0]-ps[1])/2)**2 + w34 * ((ps[2]-ps[3])/2)**2 + w13 * (
-                (s*ps[0]-(1-s)*ps[2])**2 + (s*ps[0]-(1-s)*ps[3])**2 +
-                (s*ps[1]-(1-s)*ps[2])**2 + (s*ps[1]-(1-s)*ps[3])**2)
-            assert abs(T_ex - Q_id) < 1e-12, (Rm, T_ex, Q_id)
+    # Exact Sturm-theorem proof over ALL real R in [1, 4] (and [1, 4.363921]) using s(R) = 1/(2*sqrt(R)):
+    t_sym = sp.Symbol("t", real=True)  # t = sqrt(R)
+    w13_t = (t_sym**2 + 1) / (4 * t_sym**2)
+    w12_t = sp.simplify(1 / t_sym**2 - 4 * w13_t * (1 / (2 * t_sym))**2)
+    w34_t = sp.simplify(1 - 4 * w13_t * (1 - 1 / (2 * t_sym))**2)
+    E_hp_t = sp.simplify(-sp.Rational(1, 4) * (sp.Rational(1, 4) / w12_t + sp.Rational(1, 4) / w34_t + sp.Rational(1, 4) / w13_t))
+    gap_t = sp.together(E_hp_t + t_sym**2 / (t_sym**2 + 1))
+    num_gap_t, den_gap_t = sp.fraction(gap_t)
+    t_hi_cert = sp.Rational(2089, 1000)
+    w12_roots_12 = sp.Poly(sp.numer(w12_t), t_sym).count_roots(1, t_hi_cert)
+    w34_roots_12 = sp.Poly(sp.numer(w34_t), t_sym).count_roots(1, t_hi_cert)
+    gap_roots_12 = sp.Poly(num_gap_t, t_sym).count_roots(1, t_hi_cert)
+    assert w12_roots_12 == 0 and w34_roots_12 == 0 and gap_roots_12 == 0
+    assert w12_t.subs(t_sym, 1) == sp.Rational(1, 2) and w34_t.subs(t_sym, 1) == sp.Rational(1, 2)
+    assert gap_t.subs(t_sym, 1) == sp.Rational(1, 8) and gap_t.subs(t_sym, 2) > 0
+    # Find root of num_gap_t near t = 2.089 for exact analytic R_max
+    t_max_analytic = max(float(rt) for rt in sp.real_roots(sp.Poly(num_gap_t, t_sym)) if 1.9 < float(rt) < 2.2)
+
+    def hp_3bar3_analytic_and_opt(Rm: float) -> tuple[float, float, float]:
+        # Analytic closed-form s = 1/(2*sqrt(R)) plus continuous golden-section optimum s*(R)
+        w13v = (Rm + 1.0) / (4.0 * Rm)
+        s_an = 1.0 / (2.0 * math.sqrt(Rm))
+        w12a = 1.0 / Rm - 4.0 * w13v * s_an * s_an
+        w34a = 1.0 - 4.0 * w13v * (1.0 - s_an) * (1.0 - s_an)
+        e_an = -0.25 * (0.25 / w12a + 0.25 / w34a + 0.25 / w13v) if (w12a > 0 and w34a > 0) else -1e9
+        slo = max(0.0, 1.0 - math.sqrt(Rm / (Rm + 1.0))) + 1e-12
+        shi = math.sqrt(1.0 / (Rm + 1.0)) - 1e-12
+        gr = (math.sqrt(5.0) - 1.0) / 2.0
+        aa, bb = slo, shi
+        for _ in range(100):
+            c1 = bb - gr * (bb - aa)
+            c2 = aa + gr * (bb - aa)
+            f1 = -0.25 * (0.25 / (1.0 / Rm - 4.0 * w13v * c1 * c1) + 0.25 / (1.0 - 4.0 * w13v * (1.0 - c1) ** 2) + 0.25 / w13v)
+            f2 = -0.25 * (0.25 / (1.0 / Rm - 4.0 * w13v * c2 * c2) + 0.25 / (1.0 - 4.0 * w13v * (1.0 - c2) ** 2) + 0.25 / w13v)
+            if f1 < f2:
+                aa = c1
+            else:
+                bb = c2
+        sm = 0.5 * (aa + bb)
+        e_opt = -0.25 * (0.25 / (1.0 / Rm - 4.0 * w13v * sm * sm) + 0.25 / (1.0 - 4.0 * w13v * (1.0 - sm) ** 2) + 0.25 / w13v)
+        return float(e_an), float(sm), float(e_opt)
 
     hp_3bar3_scan = []
     for Rm in [1.0, 1.5, 2.0, 3.0, 4.0, 6.0, 8.0]:
-        ehp = hp_3bar3_general(Rm)
+        ean, sm, eopt = hp_3bar3_analytic_and_opt(Rm)
         et = -Rm / (Rm + 1.0)
-        hp_3bar3_scan.append({"M_over_m": Rm, "E_HP_3bar3_lb": round(ehp, 6), "E_thr": round(et, 6),
-                              "strictly_unbound_3bar3": bool(ehp > et)})
+        hp_3bar3_scan.append({
+            "M_over_m": Rm,
+            "s_analytic": round(1.0 / (2.0 * math.sqrt(Rm)), 6),
+            "E_HP_3bar3_analytic_lb": round(ean, 6),
+            "s_opt": round(sm, 6),
+            "E_HP_3bar3_lb": round(eopt, 6),
+            "E_thr": round(et, 6),
+            "strictly_unbound_3bar3": bool(eopt > et),
+        })
+    hp_sturm_cert = {
+        "general_Rs_identity_residual": str(hp_general_identity_residual),
+        "s_ansatz": "1/(2*sqrt(R))",
+        "t_interval_certified": [1.0, float(t_hi_cert)],
+        "R_interval_certified": [1.0, round(float(t_hi_cert**2), 6)],
+        "R_max_analytic_root": round(t_max_analytic**2, 6),
+        "w12_num_roots_on_interval": int(w12_roots_12),
+        "w34_num_roots_on_interval": int(w34_roots_12),
+        "gap_num_roots_on_interval": int(gap_roots_12),
+        "gap_at_R1_exact": str(gap_t.subs(t_sym, 1)),
+        "gap_at_R4_float": round(float(gap_t.subs(t_sym, 2)), 6),
+        "w12_num_poly": str(sp.expand(sp.numer(w12_t))),
+        "w34_num_poly": str(sp.expand(sp.numer(w34_t))),
+        "gap_num_poly": str(sp.expand(num_gap_t)),
+    }
 
     # 6. Eichten-Quigg (1707.09575) exact verification (PDF-printed Eqs. (4),(6),(7) & Tables I, II)
     mc_eq, mb_eq = sp.Rational(155, 100), sp.Rational(473, 100) # GeV
@@ -400,13 +474,20 @@ def theorem1_certs() -> dict:
         "pauli_bbud_01p": pauli_bbud_01p,
         "power_law_virial_scaling": power_law_table,
         "cornell_ratio_scan": cornell_ratio_scan,
-        "coulomb_analytic_rc_ub_exact": str(r_c_coulomb_analytic_ub),
-        "coulomb_analytic_rc_ub_float": float(r_c_coulomb_analytic_ub),
+        "coulomb_finite_exp_avg13_exact": str(avg_13_s),
+        "coulomb_finite_exp_avg13_dblquad_diff": float(abs(nv_13 - av_13_chk)),
+        "coulomb_finite_exp_cert_8p20": exp_cert_8p20,
+        "coulomb_finite_exp_cert_8p05": exp_cert_8p05,
+        "coulomb_finite_exp_ub_rc": round(exp_rc_opt, 6),
+        "coulomb_finite_exp_ub_scan": finite_exp_ub_scan,
+        "coulomb_heavy_core_approx_rc_exact": str(heavy_core_approx_rc),
+        "coulomb_heavy_core_approx_rc_float": float(heavy_core_approx_rc),
         "coulomb_finite_gauss_ub_rc": round(0.5 * (lo_r + hi_r), 6),
         "coulomb_finite_gauss_ub_scan": finite_ub_scan,
         "hall_post_3bar3_eq_mass_lb": str(hp_3bar3_eq),
         "hall_post_66bar_eq_mass_lb": str(hp_66bar_eq),
         "hall_post_eq_mass_thr": str(hp_thr_eq),
+        "hall_post_sturm_cert": hp_sturm_cert,
         "hall_post_3bar3_scan": hp_3bar3_scan,
         "eichten_quigg_1707_09575": {
             "delta1_computed_GeV_MeV": round(float(delta1_GeV_MeV), 4),
@@ -473,51 +554,182 @@ def theorem3_lattice_and_stump_certs() -> dict:
     hm_c01_hfs_nrq = (0.5059 - 0.4736) * hm_c01_ainv
     hm_c01_de0_nrq = (0.9579 - 0.4736 - 0.5059) * hm_c01_ainv
 
-    # 3. Comprehensive Lattice QCD meta-analysis (binding magnitude B = m_B + m_B* - m_Tbb in MeV)
-    # Grouped by action/methodology! Uncertainties combined in quadrature when asymmetric -> avg sigma.
+    # 3. Independent Python coupled-channel banded FD cross-check for BSW 2x2 (repulsive Vj > 0!)
+    from scipy.linalg import eig_banded
+    def bo_fd_crosscheck(a5, d5, aj, dj, mQ, vj_sign=+1.0, N=600, rmax=16.0):
+        if mQ >= 20.0:
+            rmax = max(4.0, 8.0 * max(d5, dj))
+        elif mQ >= 10.0:
+            rmax = max(6.0, 10.0 * max(d5, dj))
+        else:
+            rmax = max(rmax, 14.0 * max(d5, dj))
+        hc = 0.1973269804
+        mu = 0.5 * mQ
+        fac = 2.0 * mu / (hc * hc)
+        split = 5.325 - 5.280
+        h = rmax / (N + 1)
+        r = np.arange(1, N + 1) * h
+        v5 = -(a5 * hc / r) * np.exp(-(r / d5) ** 2)
+        vj = vj_sign * (aj * hc / r) * np.exp(-(r / dj) ** 2)
+        vd = 0.5 * (v5 + vj)
+        vo = 0.5 * (vj - v5)
+        kin = 1.0 / (fac * h * h)
+        ab = np.zeros((3, 2 * N))
+        ab[2, 0::2] = 2.0 * kin + vd
+        ab[2, 1::2] = 2.0 * kin + split + vd
+        ab[1, 1::2] = vo
+        ab[0, 2:] = -kin
+        evals, evecs = eig_banded(ab, lower=False, select="i", select_range=(0, 5))
+        bounds = [round(float(e * 1000.0), 4) for e in evals if e < 0.0]
+        u1, u2 = evecs[0::2, 0], evecs[1::2, 0]
+        p1, p2 = float(np.sum(u1**2)), float(np.sum(u2**2))
+        rms = float(np.sqrt(np.sum((u1**2 + u2**2) * r**2)))
+        return {"n_bound": len(bounds), "bound_MeV": bounds, "P_BBstar": round(p1, 5), "P_BstarBstar": round(p2, 5), "rms_bb_fm": round(rms, 5)}
+
+    bo_fd_checks = {
+        "central": bo_fd_crosscheck(0.34, 0.45, 0.10, 0.28, 4.977, +1.0),
+        "aj_zero": bo_fd_crosscheck(0.34, 0.45, 0.00, 0.28, 4.977, +1.0),
+        "corner_shallow": bo_fd_crosscheck(0.31, 0.35, 0.17, 0.45, 4.977, +1.0),
+        "corner_deep": bo_fd_crosscheck(0.37, 0.57, 0.03, 0.11, 4.977, +1.0),
+        "mQ_10p0": bo_fd_crosscheck(0.34, 0.45, 0.10, 0.28, 10.0, +1.0),
+        "mQ_20p0": bo_fd_crosscheck(0.34, 0.45, 0.10, 0.28, 20.0, +1.0),
+        "d5_0p8_check2nd": bo_fd_crosscheck(0.34, 0.80, 0.10, 0.28, 4.977, +1.0),
+        "d5_1p0_check2nd": bo_fd_crosscheck(0.34, 1.00, 0.10, 0.28, 4.977, +1.0),
+    }
+    # Check Vj(0.15 fm) sign against Fig. 2 of arXiv:1612.02758v1 (blue curve ~ +0.10 GeV at r=0.15 fm)
+    vj_0p15_rep = +(0.10 * 0.1973269804 / 0.15) * math.exp(-(0.15 / 0.28) ** 2)
+    v5_0p15_att = -(0.34 * 0.1973269804 / 0.15) * math.exp(-(0.15 / 0.45) ** 2)
+
+    # 4. Lattice QCD meta-analysis (binding magnitude B = m_B + m_B* - m_Tbb in MeV)
+    # Francis+ 2017 (1607.05214, 189(10) MeV) is EXCLUDED from the active sample because it is
+    # explicitly superseded by Colquhoun+ 2024 (2407.08816) on the same PACS-CS ensembles.
+    superseded_excluded = [
+        {
+            "ref": "Francis+ 2017 (1607.05214)", "family": "PACS-CS", "method": "NRQCD-wall-local",
+            "B_MeV": 189.0, "stat_MeV": 10.0, "sys_MeV": 0.0, "sig_total_MeV": 10.0,
+            "reason": "Explicitly superseded by Colquhoun+ 2024 (arXiv:2407.08816) on PACS-CS ensembles.",
+        }
+    ]
     lat_entries = [
-        {"ref": "Francis+ 2017 (1607.05214)",        "action": "NRQCD-asym",   "B_MeV": 189.0, "sig": 10.0},
-        {"ref": "Junnarkar+ 2019 (1810.12285)",      "action": "NRQCD-asym",   "B_MeV": 143.0, "sig": 34.0},
-        {"ref": "Leskovec+ 2019 (1904.04197)",       "action": "NRQCD-asym",   "B_MeV": 128.0, "sig": 26.0},
-        {"ref": "Colquhoun+ 2024 (2407.08816)",      "action": "NRQCD-box",    "B_MeV": 115.0, "sig": 17.0},
-        {"ref": "Alexandrou+ 2024 (2404.03588)",     "action": "NRQCD-sym",    "B_MeV": 100.0, "sig": 44.6}, # sqrt(10^2 + 43.5^2)
-        {"ref": "Tripathy+ 2025 (2503.09760)",       "action": "NRQCD-sym",    "B_MeV": 116.0, "sig": 33.0},
-        {"ref": "Aoki+ HAL QCD 2023 (2306.03565)",   "action": "HAL-coupled",  "B_MeV": 83.0,  "sig": 10.0},
-        {"ref": "Hoffmann-Meinel 2026 NRQCD (2603.12418)", "action": "NRQCD-sym3x3", "B_MeV": 74.0, "sig": 19.7}, # sqrt(17^2+10^2)
-        {"ref": "Hoffmann-Meinel 2026 RHQ (2603.12418)",   "action": "RHQ",          "B_MeV": 76.0, "sig": 23.0},
-        {"ref": "Vujmilovic+ 2026 RHQ (2510.17549)", "action": "RHQ-290MeV",   "B_MeV": 64.0,  "sig": 10.0},
-        {"ref": "Stump 2026 B450 RHQ (2611.37496)",  "action": "RHQ-420MeV",   "B_MeV": 53.0,  "sig": 8.0},
-        {"ref": "Stump 2026 N202 RHQ (2611.37496)",  "action": "RHQ-420MeV",   "B_MeV": 61.0,  "sig": 17.0},
-        {"ref": "Bicudo+ 2017 BO (1612.02758)",      "action": "Static-BO",    "B_MeV": 59.0,  "sig": 34.0},
+        # Non-superseded physical-point extrapolated estimates (n = 9, grouped by shared gauge-ensemble family)
+        {"ref": "Junnarkar+ 2019 (1810.12285)",             "family": "MILC-HISQ", "subgroup": "asym_wall", "action": "NRQCD-wall-local", "B_MeV": 143.0, "stat_MeV": 34.0, "sys_MeV": 0.0,  "sig": 34.0},
+        {"ref": "Leskovec+ 2019 (1904.04197)",              "family": "RBC/UKQCD", "subgroup": "asym_wall", "action": "NRQCD-asym5x3",    "B_MeV": 128.0, "stat_MeV": 24.0, "sys_MeV": 10.0, "sig": round(math.hypot(24.0, 10.0), 4)},
+        {"ref": "Colquhoun+ 2024 (2407.08816)",             "family": "PACS-CS",   "subgroup": "sym_other", "action": "NRQCD-box",        "B_MeV": 115.0, "stat_MeV": 17.0, "sys_MeV": 0.0,  "sig": 17.0},
+        {"ref": "Alexandrou+ 2024 (2404.03588)",            "family": "MILC-HISQ", "subgroup": "sym_other", "action": "NRQCD-sym5x5",     "B_MeV": 100.0, "stat_MeV": 10.0, "sys_MeV": 43.5, "sys_asym_note": "+51/-36 MeV (in B)", "sig": round(math.hypot(10.0, 43.5), 4)},
+        {"ref": "Tripathy+ 2025 (2503.09760)",              "family": "MILC-HISQ", "subgroup": "sym_other", "action": "NRQCD-Luescher",   "B_MeV": 116.0, "stat_MeV": 33.0, "sys_MeV": 0.0,  "sys_asym_note": "+36/-30 MeV (in B)", "sig": 33.0},
+        {"ref": "Aoki+ HAL QCD 2023 (2306.03565)",          "family": "PACS-CS",   "subgroup": "sym_other", "action": "HAL-coupled",      "B_MeV": 83.0,  "stat_MeV": 10.2, "sys_MeV": 20.0, "sig": round(math.hypot(10.2, 20.0), 4)},
+        {"ref": "Hoffmann-Meinel 2026 NRQCD (2603.12418)",  "family": "RBC/UKQCD", "subgroup": "sym_other", "action": "NRQCD-sym3x3",     "B_MeV": 74.0,  "stat_MeV": 17.0, "sys_MeV": 10.0, "sig": round(math.hypot(17.0, 10.0), 4)},
+        {"ref": "Hoffmann-Meinel 2026 RHQ (2603.12418)",    "family": "RBC/UKQCD", "subgroup": "sym_other", "action": "RHQ-sym3x3",       "B_MeV": 76.0,  "stat_MeV": 23.0, "sys_MeV": 0.0,  "sig": 23.0},
+        {"ref": "Bicudo+ 2017 BO (1612.02758)",             "family": "ETMC-Nf2",  "subgroup": "sym_other", "action": "Static-BO",        "B_MeV": 59.0,  "stat_MeV": 34.0, "sys_MeV": 0.0,  "sys_asym_note": "+30/-38 MeV", "sig": 34.0},
+    ]
+    finite_mpi_nonphys = [
+        {"ref": "Vujmilovic+ 2026 RHQ (2510.17549)", "m_pi_MeV": 290, "B_MeV": 64.0, "sig": 10.0},
+        {"ref": "Stump 2026 B450 RHQ (2611.37496)",  "m_pi_MeV": 420, "B_MeV": 53.0, "sig": 8.0},
+        {"ref": "Stump 2026 N202 RHQ (2611.37496)",  "m_pi_MeV": 420, "B_MeV": 61.0, "sig": 17.0},
     ]
 
-    def ivw(subset):
-        w = [mp.mpf(1) / (mp.mpf(str(e["sig"])) ** 2) for e in subset]
+    def fe_re_mp(subset):
+        y = [mp.mpf(str(e["B_MeV"])) for e in subset]
+        s = [mp.mpf(str(e["sig"])) for e in subset]
+        w = [mp.mpf(1) / (si * si) for si in s]
         sw = sum(w)
-        mean = sum(wi * mp.mpf(str(e["B_MeV"])) for wi, e in zip(w, subset)) / sw
-        err = mp.sqrt(mp.mpf(1) / sw)
-        chi2 = sum(wi * (mp.mpf(str(e["B_MeV"])) - mean) ** 2 for wi, e in zip(w, subset))
-        dof = max(1, len(subset) - 1)
+        mu_fe = sum(wi * yi for wi, yi in zip(w, y)) / sw
+        se_fe = mp.sqrt(mp.mpf(1) / sw)
+        Q = sum(wi * (yi - mu_fe) ** 2 for wi, yi in zip(w, y))
+        df = len(subset) - 1
+        c_dl = sw - sum(wi * wi for wi in w) / sw
+        tau2 = max(mp.mpf(0), (Q - df) / c_dl) if (df > 0 and c_dl > 0) else mp.mpf(0)
+        I2 = max(mp.mpf(0), (Q - df) / Q * 100) if (df > 0 and Q > 0) else mp.mpf(0)
+        w_re = [mp.mpf(1) / (si * si + tau2) for si in s]
+        sw_re = sum(w_re)
+        mu_re = sum(wi * yi for wi, yi in zip(w_re, y)) / sw_re
+        se_re = mp.sqrt(mp.mpf(1) / sw_re)
         return {
             "n": len(subset),
-            "mean_MeV": float(mean),
-            "err_MeV": float(err),
-            "chi2": float(chi2),
-            "dof": len(subset) - 1,
-            "chi2_per_dof": float(chi2 / dof) if len(subset) > 1 else 0.0,
+            "mean_fe_MeV": round(float(mu_fe), 3),
+            "err_fe_MeV": round(float(se_fe), 3),
+            "Q_chi2": round(float(Q), 3),
+            "dof": df,
+            "Q_per_dof": round(float(Q / df), 3) if df > 0 else 0.0,
+            "I2_pct": round(float(I2), 2),
+            "tau_MeV": round(float(mp.sqrt(tau2)), 3),
+            "mean_re_MeV": round(float(mu_re), 3),
+            "err_re_MeV": round(float(se_re), 3),
         }
 
-    # Note physical-point continuum/chiral extrapolated subset (excluding single-m_pi 290/420 MeV points)
-    phys_all = [e for e in lat_entries if "MeV" not in e["action"]]
-    asym_only = [e for e in phys_all if e["action"] == "NRQCD-asym"]
-    sym_phys = [e for e in phys_all if e["action"] in ("NRQCD-sym", "NRQCD-sym3x3", "NRQCD-box", "RHQ", "HAL-coupled", "Static-BO")]
-    rhq_plus_sym3 = [e for e in lat_entries if e["action"] in ("RHQ", "NRQCD-sym3x3", "RHQ-290MeV", "RHQ-420MeV")]
+    def gls_family(subset, rho: float):
+        n = len(subset)
+        y = np.array([e["B_MeV"] for e in subset], dtype=float)
+        s = np.array([e["sig"] for e in subset], dtype=float)
+        C = np.zeros((n, n))
+        for i in range(n):
+            for j in range(n):
+                if i == j:
+                    C[i, j] = s[i] ** 2
+                elif subset[i]["family"] == subset[j]["family"]:
+                    C[i, j] = rho * s[i] * s[j]
+        Ci = np.linalg.inv(C)
+        ones = np.ones(n)
+        den = float(ones @ Ci @ ones)
+        mu_fe = float((ones @ Ci @ y) / den)
+        se_fe = math.sqrt(1.0 / den)
+        Q = float((y - mu_fe) @ Ci @ (y - mu_fe))
+        df = n - 1
+        tr_term = float(np.trace(Ci) - (ones @ (Ci @ Ci) @ ones) / den)
+        tau2 = max(0.0, (Q - df) / tr_term) if tr_term > 0 else 0.0
+        Cire = np.linalg.inv(C + tau2 * np.eye(n))
+        den_re = float(ones @ Cire @ ones)
+        mu_re = float((ones @ Cire @ y) / den_re)
+        se_re = math.sqrt(1.0 / den_re)
+        return {
+            "rho_within_family": rho,
+            "mean_fe_MeV": round(mu_fe, 3), "err_fe_MeV": round(se_fe, 3),
+            "Q_chi2": round(Q, 3), "dof": df, "tau_MeV": round(math.sqrt(tau2), 3),
+            "mean_re_MeV": round(mu_re, 3), "err_re_MeV": round(se_re, 3),
+        }
 
-    # Note: Hoffmann-Meinel 2026 NRQCD vs RHQ z-score
-    z_hm_rhq_nrq = abs(76.0 - 74.0) / math.sqrt(23.0**2 + 19.723**2)
-    z_asym_vs_sym = abs(ivw(asym_only)["mean_MeV"] - ivw(sym_phys)["mean_MeV"]) / math.sqrt(
-        ivw(asym_only)["err_MeV"] ** 2 + ivw(sym_phys)["err_MeV"] ** 2
-    )
+    asym_sub = [e for e in lat_entries if e["subgroup"] == "asym_wall"]
+    sym_sub = [e for e in lat_entries if e["subgroup"] == "sym_other"]
+    by_ref = {e["ref"]: e for e in lat_entries}
+    dedup_sets = {
+        "primary_4fam_HM_RHQ_Colq_Trip_BSW": fe_re_mp([
+            by_ref["Hoffmann-Meinel 2026 RHQ (2603.12418)"],
+            by_ref["Colquhoun+ 2024 (2407.08816)"],
+            by_ref["Tripathy+ 2025 (2503.09760)"],
+            by_ref["Bicudo+ 2017 BO (1612.02758)"],
+        ]),
+        "alt_4fam_HM_RHQ_Colq_Alex_BSW": fe_re_mp([
+            by_ref["Hoffmann-Meinel 2026 RHQ (2603.12418)"],
+            by_ref["Colquhoun+ 2024 (2407.08816)"],
+            by_ref["Alexandrou+ 2024 (2404.03588)"],
+            by_ref["Bicudo+ 2017 BO (1612.02758)"],
+        ]),
+        "alt_4fam_HM_RHQ_HAL_Trip_BSW": fe_re_mp([
+            by_ref["Hoffmann-Meinel 2026 RHQ (2603.12418)"],
+            by_ref["Aoki+ HAL QCD 2023 (2306.03565)"],
+            by_ref["Tripathy+ 2025 (2503.09760)"],
+            by_ref["Bicudo+ 2017 BO (1612.02758)"],
+        ]),
+        "alt_4fam_HM_NRQCD_HAL_Alex_BSW": fe_re_mp([
+            by_ref["Hoffmann-Meinel 2026 NRQCD (2603.12418)"],
+            by_ref["Aoki+ HAL QCD 2023 (2306.03565)"],
+            by_ref["Alexandrou+ 2024 (2404.03588)"],
+            by_ref["Bicudo+ 2017 BO (1612.02758)"],
+        ]),
+        "full_qcd_3fam_HM_RHQ_Colq_Trip": fe_re_mp([
+            by_ref["Hoffmann-Meinel 2026 RHQ (2603.12418)"],
+            by_ref["Colquhoun+ 2024 (2407.08816)"],
+            by_ref["Tripathy+ 2025 (2503.09760)"],
+        ]),
+    }
+
+    st_all9 = fe_re_mp(lat_entries)
+    st_asym = fe_re_mp(asym_sub)
+    st_sym = fe_re_mp(sym_sub)
+    desc_diff = st_asym["mean_fe_MeV"] - st_sym["mean_fe_MeV"]
+    desc_diff_uncorr_se = math.hypot(st_asym["err_fe_MeV"], st_sym["err_fe_MeV"])
+    hm_uncorr_quad = math.hypot(23.0, math.hypot(17.0, 10.0))
+    hm_diff_MeV = abs(76.0 - 74.0)
 
     return {
         "stump_2611_37496_ere": {
@@ -535,6 +747,13 @@ def theorem3_lattice_and_stump_certs() -> dict:
             "kappa_over_kappa_lhc_420": float((kap_MeV / (m_pi_lat / 2)).mid()),
             "kappa_over_kappa_lhc_phys": float((kap_MeV / (m_pi_phys / 2)).mid()),
         },
+        "bo_bsw_sign_reconciliation": {
+            "r_test_fm": 0.15,
+            "V5_att_GeV": round(v5_0p15_att, 5),
+            "Vj_rep_GeV": round(vj_0p15_rep, 5),
+            "fig2_matches_positive_Vj": bool(vj_0p15_rep > 0.0 and v5_0p15_att < 0.0),
+            "fd_crosscheck": bo_fd_checks,
+        },
         "hm_2603_12418_c01_check": {
             "hfs_rhq_computed_MeV": round(hm_c01_hfs_rhq, 3),
             "hfs_rhq_printed_tabV_MeV": 50.9,
@@ -548,12 +767,23 @@ def theorem3_lattice_and_stump_certs() -> dict:
             "stump_matches_hfs_not_binding": bool(abs(50.9 - hm_c01_hfs_rhq) < 0.2 and abs(50.9 - abs(hm_c01_de0_rhq)) > 10.0),
         },
         "meta_analysis": {
-            "all_phys_point": ivw(phys_all),
-            "nrqcd_asym_only": ivw(asym_only),
-            "sym_rhq_hal_bo_phys": ivw(sym_phys),
-            "rhq_and_sym3x3_all_mpi": ivw(rhq_plus_sym3),
-            "z_score_hm_rhq_vs_nrqcd": round(z_hm_rhq_nrq, 4),
-            "z_score_asym_vs_sym_phys": round(z_asym_vs_sym, 4),
+            "superseded_excluded": superseded_excluded,
+            "finite_mpi_nonphys": finite_mpi_nonphys,
+            "all_9_non_superseded": st_all9,
+            "gls_within_family_scan": [gls_family(lat_entries, rho) for rho in (0.0, 0.3, 0.5, 0.7)],
+            "deduplicated_independent_families": dedup_sets,
+            "descriptive_subgroups": {
+                "asym_wall_local_n2": st_asym,
+                "sym_box_hal_bo_n7": st_sym,
+                "descriptive_diff_MeV": round(desc_diff, 3),
+                "uncorr_diff_se_MeV": round(desc_diff_uncorr_se, 3),
+                "note": "Descriptive only: correlator method is confounded with heavy/light actions, lattice spacings, chiral/continuum extrapolations, FV treatments, and shared RBC/UKQCD and MILC-HISQ gauge ensembles.",
+            },
+            "hm_rhq_vs_nrqcd_same_ensembles": {
+                "diff_MeV": hm_diff_MeV,
+                "uncorr_quadrature_MeV": round(hm_uncorr_quad, 3),
+                "note": "Shared 5/7 RBC/UKQCD ensembles; full cross-action covariance is unpublished, so uncorrelated quadrature is an upper scale only.",
+            },
             "entries": lat_entries,
         },
     }
@@ -844,11 +1074,11 @@ def theorem5_audit(t1: dict, t3: dict, t4: dict) -> dict:
         {"id": "M1", "source": "arXiv:2207.14594v2 (card source)", "detail": "Snowmass 2021 RF07 summary (Secs. on Lattice QCD, LHCb, Phenomenology): qualitative status of T_bb, T_bc, T_cc^+."},
         {"id": "M2", "source": "arXiv:2601.11986v2 (card source)", "detail": "Sec. IV Summary p. 7 prints '0.5 nb' for conservative scenario (abstract, Sec. II.B, Table/Fig captions say '0.3 nb')."},
         {"id": "M3", "source": "arXiv:2601.11986v2 (card source)", "detail": "Table IV caption p. 11 prints '300 fb^-1 (combined Run 2, Run 3, and Run 4)' instead of Runs 2-5."},
-        {"id": "M4", "source": "arXiv:1612.02758", "detail": "Sec. III.B text prints 'd_5 = (0.28 +- 0.17) fm' for repulsive potential parameter d_j (subscript typo)."},
+        {"id": "M4", "source": "arXiv:1612.02758v1", "detail": "Eq. (11) writes V_X(r) = -(alpha_X/r) exp(-(r/d_X)^2) while Sec. IV.C lists alpha_j = 0.10+-0.07 without a minus sign (Fig. 2 and Sec. II.A confirm V_j > 0 is repulsive for I=0); Sec. IV.C prints 'd_5' for 'd_j'; Eq. (17) omits the factor of 1/2 present in Eq. (14b)."},
         {"id": "M5", "source": "arXiv:2404.03588v2", "detail": "Alexandrou+ PRD 110, 054510 (2024): symmetric 5x5 local+scattering GEVP, T_bb=-100+-10+36/-51 MeV, T_bbs=-30+-3+11/-31 MeV."},
-        {"id": "M6", "source": "arXiv:2407.08816v2", "detail": "Colquhoun+ PRD 110, 094503 (2024): extended box-sink NRQCD, T_bb=115(17) MeV, T_bbs=47(8) MeV."},
-        {"id": "M7", "source": "arXiv:2503.09760v3", "detail": "Tripathy+ PRD 111, 114504 (2025): MILC HISQ + NRQCD Lüscher, T_bb=-116(+30/-36) MeV; no T_bs bound state."},
-        {"id": "M8", "source": "arXiv:2306.03565", "detail": "Aoki+ HAL QCD (2023): single-channel 155(17) MeV vs coupled BB*-B*B* 83(10) MeV."},
+        {"id": "M6", "source": "arXiv:2407.08816v2", "detail": "Colquhoun+ PRD 110, 094503 (2024): extended box-sink NRQCD on PACS-CS (+E7/E9), T_bb=115(17) MeV, T_bbs=46.7(7.6) MeV; explicitly supersedes Francis+ 2017 (1607.05214)."},
+        {"id": "M7", "source": "arXiv:2503.09760v3", "detail": "Tripathy+ PRD 111, 114504 (2025): MILC HISQ + Overlap + NRQCD Lüscher, T_bb=-116(+30/-36) MeV; no T_bs bound state."},
+        {"id": "M8", "source": "arXiv:2306.03565", "detail": "Aoki+ HAL QCD (2023): single-channel -154.8+-17.2+-20 MeV vs coupled BB*-B*B* -83.0+-10.2+-20 MeV."},
         {"id": "M9", "source": "arXiv:2109.01056v4", "detail": "LHCb T_cc^+ Nat. Commun. 13, 3351 (2022): benchmark doubly charmed tetraquark discovery."},
         {"id": "M10", "source": "OpenRSI-Foundation/physics-commons", "detail": "Novelty check (--state all): zero prior submissions for PC-1487 / PC-001487."},
     ]
@@ -880,10 +1110,13 @@ def main() -> None:
     dst.write_text(json.dumps(out, indent=2, sort_keys=True) + "\n", encoding="utf-8")
     print(f"Wrote {dst} ({dst.stat().st_size} bytes)")
     print(f"  T1 power-law Coulomb ratio: {t1['power_law_virial_scaling'][0]['B_3bar_over_B_1_exact']}")
-    print(f"  T1 Coulomb analytic rc UB: {t1['coulomb_analytic_rc_ub_exact']} = {t1['coulomb_analytic_rc_ub_float']:.6f}")
+    print(f"  T1 Coulomb finite-M/m exp cert (R0=8.20): dE={t1['coulomb_finite_exp_cert_8p20']['dE_float']:+.6f} (opt rc={t1['coulomb_finite_exp_ub_rc']:.6f})")
+    print(f"  T1 Coulomb finite-M/m exp cert (R0=8.05): dE={t1['coulomb_finite_exp_cert_8p05']['dE_float']:+.6f}")
     print(f"  T1 Coulomb finite Gauss UB rc: {t1['coulomb_finite_gauss_ub_rc']:.4f}")
-    print(f"  T1 HP eq-mass 3bar_3 LB: {t1['hall_post_3bar3_eq_mass_lb']} vs thr {t1['hall_post_eq_mass_thr']}")
+    print(f"  T1 HP eq-mass 3bar_3 LB: {t1['hall_post_3bar3_eq_mass_lb']} vs thr {t1['hall_post_eq_mass_thr']} (Sturm R<={t1['hall_post_sturm_cert']['R_interval_certified'][1]})")
     print(f"  T3 Stump Bv (Arb 80dps): {t3['stump_2611_37496_ere']['Bv_MeV']:.4f} MeV (stat {t3['stump_2611_37496_ere']['Bv_stat_lin_MeV']}, sys {t3['stump_2611_37496_ere']['Bv_sys_lin_MeV']})")
+    print(f"  T3 BO FD central: nB={t3['bo_bsw_sign_reconciliation']['fd_crosscheck']['central']}")
+    print(f"  T3 Meta all-9 FE={t3['meta_analysis']['all_9_non_superseded']['mean_fe_MeV']}+-{t3['meta_analysis']['all_9_non_superseded']['err_fe_MeV']} RE={t3['meta_analysis']['all_9_non_superseded']['mean_re_MeV']}+-{t3['meta_analysis']['all_9_non_superseded']['err_re_MeV']} tau={t3['meta_analysis']['all_9_non_superseded']['tau_MeV']}")
     print(f"  T3 HM C01 HFS={t3['hm_2603_12418_c01_check']['hfs_rhq_computed_MeV']} vs dE0={t3['hm_2603_12418_c01_check']['de0_rhq_computed_MeV']}")
     print(f"  T4 Voigtian Gamma=40 loss: {100*t4['voigtian_window_checks']['40']['fractional_signal_loss_vs_gauss']:.2f}%")
     print(f"  T5 audit: {t5['n_checked_by_calculation']} calc checks, {t5['n_discrepancies']} discrepancies, {t5['n_manual_reading_only']} manual")

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Adversarial tamper test suite (22 tests) for PC-1487 verification.
+"""Adversarial tamper test suite (29 tests) for PC-1487 verification.
 
 Each test mutates a single mathematical certificate, C++17 output field, audit
 entry, or manifest file in an isolated copy and asserts the EXACT expected
@@ -58,8 +58,10 @@ def main() -> None:
     tests.append(("T06_virial_linear", mcerts(lambda c: c["theorem1"]["power_law_virial_scaling"][1].update(B_3bar_over_B_1_float=0.5)), "T1_VIRIAL_LINEAR_FAIL"))
     tests.append(("T07_cornell_non_mono", mcerts(lambda c: c["theorem1"]["cornell_ratio_scan"][2].update(ratio_split_3bar_over_1=0.9)), "T1_CORNELL_RATIO_NON_MONO"))
     tests.append(("T08_pauli_count", mcerts(lambda c: c["theorem1"]["pauli_bbud_01p"][0].update(pure_swave_allowed=False)), "T1_PAULI_COUNT_FAIL"))
-    tests.append(("T09_coulomb_ub_exact", mcerts(lambda c: c["theorem1"].update(coulomb_analytic_rc_ub_exact="9/1")), "T1_COULOMB_UB_FAIL"))
+    tests.append(("T09_coulomb_finite_exp_cert", mcerts(lambda c: c["theorem1"]["coulomb_finite_exp_cert_8p20"].update(dE_exact="1/10")), "T1_FINITE_EXP_CERT_FAIL"))
     tests.append(("T10_hall_post_eq", mcerts(lambda c: c["theorem1"].update(hall_post_3bar3_eq_mass_lb="-1/2")), "T1_HALL_POST_EQ_FAIL"))
+    tests.append(("T10b_hall_post_sturm", mcerts(lambda c: c["theorem1"]["hall_post_sturm_cert"].update(gap_num_roots_on_interval=1)), "T1_HALL_POST_STURM_FAIL"))
+    tests.append(("T10c_exp_avg13", mcerts(lambda c: c["theorem1"].update(coulomb_finite_exp_avg13_exact="alpha*beta")), "T1_EXP_AVG13_FAIL"))
     tests.append(("T11_eq_delta1", mcerts(lambda c: c["theorem1"]["eichten_quigg_1707_09575"].update(delta1_computed_GeV_MeV=170.0)), "T1_EQ_DELTA1_FAIL"))
     tests.append(("T12_kr_sum", mcerts(lambda c: c["theorem1"]["karliner_rosner_1707_07666"].update(Tbb_sum_MeV=10300.0)), "T1_KR_SUM_FAIL"))
     tests.append(("T13_h1s_bench", mcpp(lambda c: c["bench_hydrogen_1s"].update(abs_err=0.1)), "T2_HYDROGEN_BENCH_FAIL"))
@@ -68,7 +70,12 @@ def main() -> None:
     tests.append(("T16_var_conv_mono", mcpp(lambda c: c["tbb_convergence_AP1"][2].update(E_MeV=c["tbb_convergence_AP1"][0]["E_MeV"] + 5.0)), "T2_VAR_CONV_NOT_MONO"))
     tests.append(("T17_ablation_var", mcpp(lambda c: c["tbb_ablation_AP1"][0].update(E_MeV=c["tbb_ablation_AP1"][1]["E_MeV"] + 5.0)), "T2_ABLATION_VAR_BOUND_FAIL"))
     tests.append(("T18_bo_prob_norm", mcpp(lambda c: c["bo_bsw_2x2"]["central"].update(P_BBstar=0.5)), "T2_BO_PROB_NORM_FAIL"))
+    tests.append(("T18b_bo_vj_sign", mcpp(lambda c: c["bo_bsw_2x2"]["central"].update(vj_sign=-1)), "T2_BO_VJ_SIGN_FAIL"))
+    tests.append(("T18c_bo_fd_count", mcpp(lambda c: c["bo_bsw_2x2"]["central"].update(n_coupled_bound=2, coupled_bound_MeV=[-51.0, -1.0])), "T3_BO_FD_COUNT_MISMATCH"))
     tests.append(("T19_stump_bv", mcerts(lambda c: c["theorem3"]["stump_2611_37496_ere"].update(Bv_MeV=5.0)), "T3_STUMP_BV_MISMATCH"))
+    tests.append(("T19b_meta_francis_readd", mcerts(lambda c: c["theorem3"]["meta_analysis"]["entries"].append({"ref": "Francis+ 2017 (1607.05214)", "family": "PACS-CS", "subgroup": "asym_wall", "action": "NRQCD-wall-local", "B_MeV": 189.0, "stat_MeV": 10.0, "sys_MeV": 0.0, "sig": 10.0})), "T3_META_SUPERSEDED_INCLUDED"))
+    tests.append(("T19c_meta_hal_sys_drop", mcerts(lambda c: [e.update(sys_MeV=0.0, sig=10.2) for e in c["theorem3"]["meta_analysis"]["entries"] if "2306.03565" in e["ref"]]), "T3_META_HAL_SYS_MISSING"))
+    tests.append(("T19d_meta_gls_non_mono", mcerts(lambda c: c["theorem3"]["meta_analysis"]["gls_within_family_scan"][3].update(err_re_MeV=1.0)), "T3_META_GLS_NON_MONO"))
     tests.append(("T20_voigt40_loss", mcerts(lambda c: c["theorem4"]["voigtian_window_checks"]["40"].update(eta_voigt=0.997)), "T4_VOIGT40_MISMATCH"))
     tests.append(("T21_audit_disc_count", mcerts(lambda c: c["theorem5"].update(n_discrepancies=0)), "T5_DISCREPANCY_COUNT_MISMATCH"))
 
