@@ -234,14 +234,15 @@ From Stump's Eq. (6.22) (thesis p. 71), $a_0 = -1.7(8)_{\mathrm{stat}}(5)_{\math
 - $B_v = \kappa^2/(2\mu) = 2.0345\,\mathrm{MeV}$ with linear-propagated uncertainties $\sigma_{\mathrm{stat}} = 1.767\,\mathrm{MeV}$ and $\sigma_{\mathrm{sys}} = 1.124\,\mathrm{MeV}$ (matching Stump's printed `2(2)_stat(1)_sys MeV`, a $\approx 0.97\sigma$ fluctuation from threshold).
 - **OPE left-hand-cut proximity:** At $m_\pi = 420\,\mathrm{MeV}$, $\kappa_{\mathrm{lhc}} = m_\pi/2 = 210\,\mathrm{MeV}$ ($E_{\mathrm{lhc}} = -8.151\,\mathrm{MeV}$), so $\kappa/\kappa_{\mathrm{lhc}} = 0.4996 < 1$ (barely inside the ERE convergence disk). At physical $m_\pi = 135\,\mathrm{MeV}$, $E_{\mathrm{lhc}} = -0.859\,\mathrm{MeV}$ and $\kappa/\kappa_{\mathrm{lhc}} = 1.554 > 1$ (outside the ERE disk).
 
-### 3.3 Correlated Random-Effects Meta-Analysis of Non-Superseded Lattice QCD $T_{bb}$ Determinations (2017–2026)
+### 3.3 Correlated Random-Effects Meta-Analysis of Identified Physical-Point Lattice QCD $T_{bb}$ Determinations (2017–2026)
 
-To avoid double counting superseded results and omitted systematic uncertainties, we **exclude** Francis et al. 2017 (`arXiv:1607.05214`, `189(10) MeV`) from the active sample because Colquhoun et al. 2024 (`arXiv:2407.08816`) explicitly supersedes it on the PACS-CS ensembles (replacing wall-local sinks with box sinks and adding ensembles E7/E9), and we **include** the full `± 20 MeV` systematic uncertainty of Aoki et al. HAL QCD 2023 (`arXiv:2306.03565`, Eq. `eq:bindingenergy_phys_sys`: $83.0 \pm 10.2_{\mathrm{stat}} \pm 20_{\mathrm{sys}}\,\mathrm{MeV}$, quadrature $\sigma = 22.451\,\mathrm{MeV}$). Finite-$m_\pi$ single-ensemble determinations (`2510.17549` at $290\,\mathrm{MeV}$: `64(10)`; `2611.37496` at $420\,\mathrm{MeV}$: `53(8)`, `61(17) MeV`) are likewise kept separate from the $n = 9$ physical-point extrapolated pool:
+We compile the **identified published physical-point extrapolated** $T_{bb}$ determinations ($n = 10$ across 5 distinct gauge-ensemble families — this is a documented literature compilation, **not** claimed to be exhaustive), explicitly including **Hudspith & Mohler 2023** (`arXiv:2303.17295v1`, Phys. Rev. D **107**, 114510, CLS $N_f=2+1$: $\Delta_{ud\bar{b}\bar{b}} = -112.0(2.7)_{\mathrm{stat}}(4.5)_\chi(11.6)_a(3.3)_{B^*-B} = -112.0(13.2)\,\mathrm{MeV}$), including the full `± 20 MeV` systematic uncertainty of **Aoki et al. HAL QCD 2023** (`arXiv:2306.03565`, Eq. `eq:bindingenergy_phys_sys`: $83.0 \pm 10.2_{\mathrm{stat}} \pm 20_{\mathrm{sys}}\,\mathrm{MeV}$, quadrature $\sigma = 22.451\,\mathrm{MeV}$), and excluding superseded or non-chiral-extrapolated analyses (listed below with primary-source reasons):
 
 | Study | Ensemble family | Methodology | $B$ (MeV) | $\sigma_{\mathrm{stat}}$ | $\sigma_{\mathrm{sys}}$ | $\sigma_{\mathrm{tot}}$ (MeV) |
 |---|---|---|---:|---:|---:|---:|
 | Junnarkar+ 2019 (`1810.12285`) | `MILC-HISQ` | wall-local NRQCD | `143.0` | `34.0` | — | `34.00` |
 | Leskovec+ 2019 (`1904.04197`) | `RBC/UKQCD` | asym $5\times 3$ NRQCD | `128.0` | `24.0` | `10.0` | `26.00` |
+| Hudspith & Mohler 2023 (`2303.17295`) | `CLS-Nf2+1` | wall-smear $4\times 4$ NRQCD | `112.0` | `2.7` | `4.5(χ), 11.6(a), 3.3(B*-B)` | `13.15` |
 | Colquhoun+ 2024 (`2407.08816`) | `PACS-CS` | box-sink NRQCD | `115.0` | `17.0` | — | `17.00` |
 | Alexandrou+ 2024 (`2404.03588`) | `MILC-HISQ` | sym $5\times 5$ NRQCD | `100.0` | `10.0` | `+51/-36` (sym `43.5`) | `44.63` |
 | Tripathy+ 2025 (`2503.09760`) | `MILC-HISQ` | Lüscher NRQCD | `116.0` | `+36/-30` (sym `33.0`) | — | `33.00` |
@@ -250,23 +251,33 @@ To avoid double counting superseded results and omitted systematic uncertainties
 | Hoffmann–Meinel 2026 (`2603.12418`) | `RBC/UKQCD` | sym $3\times 3$ RHQ | `76.0` | `23.0` | — | `23.00` |
 | Bicudo+ 2017 (`1612.02758`) | `ETMC-Nf2` | static $2\times 2$ BO | `59.0` | `+30/-38` (sym `34.0`) | — | `34.00` |
 
-*(Excluded superseded result: Francis+ 2017 `1607.05214`, `189(10) MeV`, PACS-CS wall-local NRQCD — explicitly superseded by Colquhoun+ 2024 `2407.08816`. Because shared gauge ensembles induce correlations — e.g., `2603.12418` reanalyzes the $3\times 3$ sub-blocks of `1904.04197` and shares 5/7 RBC/UKQCD ensembles across NRQCD/RHQ; `2407.08816` and `2306.03565` share PACS-CS ensembles; `1810.12285`, `2404.03588`, and `2503.09760` draw from the MILC HISQ suite — we report DerSimonian–Laird random effects, correlated GLS across $\rho \in [0, 0.7]$, and deduplicated one-per-family samples.)*
+**Explicitly excluded studies (not in the primary `n = 10` physical-point extrapolated pool):**
+- *Superseded:* Francis+ 2017 (`1607.05214`, `189(10) MeV`, PACS-CS wall-local) and Hudspith+ 2020 (`2006.14294`, $\sim 113\,\mathrm{MeV}$, single-$m_\pi \simeq 192\,\mathrm{MeV}$ prelim) — superseded by Colquhoun+ 2024 (`2407.08816`); Pflaumer+/Wagner+ 2022 proceedings (`103(8) MeV`) — superseded by Alexandrou+ 2024 (`2404.03588`).
+- *Non-chiral / unextrapolated or omitted operators:* **Mohanta & Basak 2020** (`arXiv:2008.11146v2`, PRD **102**, 094516, `MILC-Asqtad` $N_f=2+1$: `189(18) MeV` finest-ensemble $3\times 3$ $\Lambda_b$-tuned GEVP, and `167(19) MeV` 3-ensemble $\mathcal{O}_D$ correlator-ratio average; note `2407.08816` p. 11 prints a typo `187(18)` while p. 2 correctly gives `189(18)` and `167(19)`) — excluded from the primary physical-point extrapolated pool because it uses fixed $am_l/am_s = 1/5$ with **no chiral extrapolation**, **no continuum extrapolation**, statistical errors only, dual $\Lambda_b$/$B$ light-quark tuning, and no nonlocal scattering operators (we report full $n = 11$ sensitivity rows for both `167(19)` and `189(18)` below!). Also excluded: Nagatsuka & Sasaki 2025 (`2507.20712`, omitted local 4-quark operators per `2603.12418` Fig. 6 caption), and finite-$m_\pi$ single-ensemble studies (`2510.17549` at $290\,\mathrm{MeV}$: `64(10)`; `2611.37496` at $420\,\mathrm{MeV}$: `53(8)`, `61(17) MeV`).
 
-**Pooled estimates accounting for between-study variation and within-family correlations:**
+*(Shared-ensemble correlations: `2603.12418` reanalyzes the $3\times 3$ sub-blocks of `1904.04197` and shares 5/7 RBC/UKQCD ensembles across NRQCD/RHQ; `2407.08816` and `2306.03565` share PACS-CS ensembles; `1810.12285`, `2404.03588`, and `2503.09760` draw from the MILC HISQ suite; `2303.17295` (`CLS-Nf2+1`) and `1612.02758` (`ETMC-Nf2`) are distinct families.)*
+
+**Pooled estimates (primary `n = 10`, correlated GLS, deduplicated 5-family, and `n = 11` sensitivity adding `2008.11146`):**
 
 | Model / Sample | $n$ | FE mean (MeV) | $Q / \mathrm{dof}$ | $I^2$ | $\tau$ (MeV) | RE mean (MeV) |
 |---|---:|---:|---:|---:|---:|---:|
-| All non-superseded ($\rho = 0$) | 9 | `97.5 ± 8.3` | `8.54 / 8 = 1.07` | `6.3%` | `6.6` | `97.5 ± 8.7` |
-| GLS within-family $\rho = 0.3$ | 9 | `96.8 ± 9.8` | `10.33 / 8` | — | `12.6` | `96.5 ± 11.0` |
-| GLS within-family $\rho = 0.5$ | 9 | `96.4 ± 10.6` | `13.32 / 8` | — | `16.8` | `95.9 ± 12.5` |
-| GLS within-family $\rho = 0.7$ | 9 | `96.3 ± 11.1` | `20.65 / 8` | — | `20.9` | `95.6 ± 13.9` |
-| Deduplicated 4-family (`HM-RHQ, Colq, Trip, BSW`) | 4 | `98.0 ± 11.8` | `3.53 / 3 = 1.18` | `15.0%` | `10.6` | `96.6 ± 13.3` |
-| Alt. 4-family (`HM-RHQ, Colq, Alex, BSW`) | 4 | `95.7 ± 12.2` | `3.20 / 3 = 1.07` | `6.2%` | `6.8` | `94.9 ± 12.9` |
-| Alt. 4-family (`HM-RHQ, HAL, Trip, BSW`) | 4 | `82.3 ± 13.3` | `1.59 / 3 = 0.53` | `0.0%` | `0.0` | `82.3 ± 13.3` |
-| Alt. 4-family (`HM-NRQCD, HAL, Alex, BSW`) | 4 | `77.0 ± 13.0` | `0.64 / 3 = 0.21` | `0.0%` | `0.0` | `77.0 ± 13.0` |
-| 3 full-QCD families (`HM-RHQ, Colq, Trip`) | 3 | `103.4 ± 12.6` | `2.03 / 2 = 1.02` | `1.5%` | `2.9` | `103.3 ± 12.8` |
+| Primary physical-point pool ($\rho = 0$) | 10 | `101.6 ± 7.0` | `9.41 / 9 = 1.05` | `4.3%` | `4.9` | `101.4 ± 7.3` |
+| GLS within-family $\rho = 0.3$ | 10 | `102.2 ± 7.9` | `11.19 / 9` | — | `10.7` | `100.9 ± 9.0` |
+| GLS within-family $\rho = 0.5$ | 10 | `102.5 ± 8.3` | `14.17 / 9` | — | `15.0` | `100.3 ± 10.4` |
+| GLS within-family $\rho = 0.7$ | 10 | `102.9 ± 8.5` | `21.48 / 9` | — | `19.4` | `99.7 ± 11.8` |
+| Deduplicated 5-family (`HM-RHQ, Colq, Trip, HM2023, BSW`) | 5 | `104.3 ± 8.8` | `4.15 / 4 = 1.04` | `3.7%` | `4.1` | `103.9 ± 9.1` |
+| Alt. 5-family (`HM-RHQ, Colq, Alex, HM2023, BSW`) | 5 | `103.2 ± 8.9` | `4.02 / 4 = 1.01` | `0.6%` | `1.7` | `103.2 ± 9.0` |
+| Alt. 5-family (`HM-RHQ, HAL, Trip, HM2023, BSW`) | 5 | `97.3 ± 9.4` | `4.10 / 4 = 1.03` | `2.5%` | `3.6` | `97.0 ± 9.6` |
+| Alt. 5-family (`HM-NRQCD, HAL, Alex, HM2023, BSW`) | 5 | `94.3 ± 9.2` | `4.22 / 4 = 1.05` | `5.2%` | `5.3` | `93.5 ± 9.7` |
+| 4 full-QCD families (`HM-RHQ, Colq, Trip, HM2023`) | 4 | `107.5 ± 9.1` | `2.25 / 3 = 0.75` | `0.0%` | `0.0` | `107.5 ± 9.1` |
+| *Sensitivity:* primary + `2008.11146` `167(19)` ($\rho = 0$) | 11 | `109.5 ± 6.6` | `19.82 / 10 = 1.98` | **`49.6%`** | `22.2` | `108.0 ± 9.9` |
+| *Sensitivity:* primary + `2008.11146` `167(19)` (GLS $\rho = 0.7$) | 11 | `113.5 ± 7.7` | `30.98 / 10` | — | `24.1` | `109.5 ± 11.9` |
+| *Sensitivity:* 6-family + `2008.11146` `167(19)` | 6 | `115.3 ± 8.0` | `13.13 / 5 = 2.63` | `61.9%` | `26.1` | `111.9 ± 14.0` |
+| *Sensitivity:* primary + `2008.11146` `189(18)` ($\rho = 0$) | 11 | `113.2 ± 6.5` | `29.86 / 10 = 2.99` | **`66.5%`** | `31.3` | `110.2 ± 12.1` |
+| *Sensitivity:* primary + `2008.11146` `189(18)` (GLS $\rho = 0.7$) | 11 | `118.5 ± 7.7` | `40.22 / 10` | — | `28.8` | `112.2 ± 13.0` |
+| *Sensitivity:* 6-family + `2008.11146` `189(18)` | 6 | `120.6 ± 7.9` | `22.04 / 5 = 4.41` | `77.3%` | `37.3` | `114.8 ± 17.9` |
 
-**Descriptive subgroup summary (no causal attribution):** Once superseded Francis+ 2017 (`189 MeV`) is excluded and HAL QCD's `± 20 MeV` systematic uncertainty is included, overall heterogeneity drops sharply from the naive pooled value to $Q/\mathrm{dof} = 1.07$ ($\rho = 0$; $Q = 20.65/8$ at $\rho = 0.7$). Descriptively, the $n = 2$ remaining asymmetric/wall-local determinations (`1810.12285`, `1904.04197`) give an IVW mean of `133.5 ± 20.7 MeV` ($Q = 0.12/1$, $\tau = 0$), while the $n = 7$ symmetric/box-sink/HAL-coupled/BO determinations give `90.6 ± 9.1 MeV` ($Q = 4.79/6$, $\tau = 0$) — a **descriptive** difference of `43.0 ± 22.6 MeV` (uncorrelated SE). Because correlator methodology is confounded across studies with heavy/light quark actions, lattice spacings, chiral/continuum extrapolations, finite-volume treatments, and shared `RBC/UKQCD`/`MILC-HISQ` ensembles, this subgroup comparison does **not** isolate a causal correlator-method effect (and we withdraw the earlier `7.96σ` split claim). Likewise, Hoffmann & Meinel's same-ensemble RHQ vs. NRQCD results (`76 ± 23` vs. `74 ± 17 ± 10 MeV`) differ by `2.0 MeV` (uncorrelated quadrature `30.3 MeV`, an upper scale only because the cross-action covariance across 5/7 shared ensembles is unpublished).
+**Heterogeneity & descriptive subgroup summary (no causal attribution):** Within the primary $n = 10$ chiral-extrapolated pool (which now includes `Hudspith & Mohler 2023`, shifting FE from `97.5` to `101.6 MeV`), apparent heterogeneity is low at $\rho = 0$ ($Q/\mathrm{dof} = 1.05$, $I^2 = 4.3\%$, $\tau = 4.9\,\mathrm{MeV}$), **increases substantially under strong within-family correlation** ($Q = 21.48/9$, $\tau = 19.4\,\mathrm{MeV}$ at $\rho = 0.7$), and **jumps sharply to $I^2 = 49.6\%$ (`167(19)`) or $I^2 = 66.5\%$ (`189(18)`)** if the non-chiral-extrapolated `Mohanta & Basak 2020` study is included (note `2008.11146` uses local correlators without wall-source/point-sink asymmetry, yet yields the deepest binding). Descriptively within $n = 10$: (a) `wall-local / asym-5x3` (`n = 2`: `1810.12285`, `1904.04197`) vs. `improved-sink / sym / HAL / BO` (`n = 8`) gives `133.5 ± 20.7` vs. `97.5 ± 7.5 MeV` (diff `36.1 ± 22.0 MeV`, uncorrelated SE); (b) because `2303.17295` uses a **non-symmetric** `Wall-Sm` $4\times 4$ GEVP, grouping *all* non-symmetric matrices (`n = 3`) vs. symmetric/box/HAL/BO (`n = 7`) gives `118.2 ± 11.1` vs. `90.6 ± 9.1 MeV` (diff `27.6 ± 14.3 MeV`, uncorrelated SE). Because correlator methodology is confounded across studies with heavy/light actions, lattice spacings, chiral/continuum extrapolations, FV treatments, and shared `RBC/UKQCD`/`MILC-HISQ` ensembles, neither subgroup comparison isolates a causal correlator-method effect (earlier `7.96σ` split withdrawn). Hoffmann & Meinel's same-ensemble RHQ vs. NRQCD results (`76 ± 23` vs. `74 ± 17 ± 10 MeV`) differ by `2.0 MeV` (uncorrelated quadrature `30.3 MeV`, upper scale only because the cross-action covariance across 5/7 shared ensembles is unpublished).
 
 ---
 

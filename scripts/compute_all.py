@@ -601,27 +601,61 @@ def theorem3_lattice_and_stump_certs() -> dict:
     v5_0p15_att = -(0.34 * 0.1973269804 / 0.15) * math.exp(-(0.15 / 0.45) ** 2)
 
     # 4. Lattice QCD meta-analysis (binding magnitude B = m_B + m_B* - m_Tbb in MeV)
-    # Francis+ 2017 (1607.05214, 189(10) MeV) is EXCLUDED from the active sample because it is
-    # explicitly superseded by Colquhoun+ 2024 (2407.08816) on the same PACS-CS ensembles.
+    # Compiled pool of identified published physical-point extrapolated determinations (n = 10),
+    # across 5 gauge-ensemble families (RBC/UKQCD, PACS-CS, MILC-HISQ, CLS-Nf2+1, ETMC-Nf2).
+    # Francis+ 2017 (1607.05214, 189(10) MeV) is EXCLUDED (superseded by Colquhoun+ 2024).
+    # Mohanta & Basak 2020 (2008.11146, 189(18) MeV 3x3 finest-ensemble; 167(19) MeV 3-ensemble OD avg)
+    # is EXCLUDED from the physical-point extrapolated pool (fixed m_l/m_s=1/5, no chiral/continuum extrapolation,
+    # stat-only errors, dual Lambda_b/B light-quark tuning), and evaluated in explicit n=11 sensitivity analyses.
     superseded_excluded = [
         {
             "ref": "Francis+ 2017 (1607.05214)", "family": "PACS-CS", "method": "NRQCD-wall-local",
             "B_MeV": 189.0, "stat_MeV": 10.0, "sys_MeV": 0.0, "sig_total_MeV": 10.0,
             "reason": "Explicitly superseded by Colquhoun+ 2024 (arXiv:2407.08816) on PACS-CS ensembles.",
-        }
+        },
+        {
+            "ref": "Hudspith+ 2020 (2006.14294)", "family": "PACS-CS", "method": "NRQCD-box-prelim",
+            "B_MeV": 113.0, "stat_MeV": 0.0, "sys_MeV": 0.0, "sig_total_MeV": 0.0,
+            "reason": "Preliminary single-ensemble (m_pi ~ 192 MeV) box-sink study superseded by Colquhoun+ 2024 (2407.08816).",
+        },
+        {
+            "ref": "Pflaumer+ / Wagner+ 2022 proc.", "family": "MILC-HISQ", "method": "NRQCD-sym-prelim",
+            "B_MeV": 103.0, "stat_MeV": 8.0, "sys_MeV": 0.0, "sig_total_MeV": 8.0,
+            "reason": "Preliminary conference proceedings superseded by Alexandrou+ 2024 (arXiv:2404.03588, PRD 110, 054510).",
+        },
+    ]
+    other_excluded_nonphys_or_method = [
+        {
+            "ref": "Mohanta & Basak 2020 (2008.11146, 3x3 finest)", "family": "MILC-Asqtad", "method": "NRQCD-local-3x3-Lambda_b",
+            "B_MeV": 189.0, "stat_MeV": 18.0, "sys_MeV": 0.0, "sig_total_MeV": 18.0,
+            "reason": "Fixed m_l/m_s=1/5 (no chiral or continuum extrapolation), stat-only error, dual Lambda_b/B light-quark tuning, no nonlocal scattering operators (included in n=11 sensitivity).",
+        },
+        {
+            "ref": "Mohanta & Basak 2020 (2008.11146, OD 3-ens avg)", "family": "MILC-Asqtad", "method": "NRQCD-local-1op-ratio",
+            "B_MeV": 167.0, "stat_MeV": 19.0, "sys_MeV": 0.0, "sig_total_MeV": 19.0,
+            "reason": "Single-operator correlator-ratio average across 3 ensembles at fixed m_l/m_s=1/5, no chiral/continuum extrapolation, stat-only error (included in n=11 sensitivity).",
+        },
+        {
+            "ref": "Nagatsuka & Sasaki 2025 (2507.20712)", "family": "PACS-CS", "method": "scattering-only",
+            "B_MeV": None, "stat_MeV": None, "sys_MeV": None, "sig_total_MeV": None,
+            "reason": "Omitted local four-quark operators (per Hoffmann & Meinel 2026, arXiv:2603.12418 Fig. 6 caption).",
+        },
     ]
     lat_entries = [
-        # Non-superseded physical-point extrapolated estimates (n = 9, grouped by shared gauge-ensemble family)
-        {"ref": "Junnarkar+ 2019 (1810.12285)",             "family": "MILC-HISQ", "subgroup": "asym_wall", "action": "NRQCD-wall-local", "B_MeV": 143.0, "stat_MeV": 34.0, "sys_MeV": 0.0,  "sig": 34.0},
-        {"ref": "Leskovec+ 2019 (1904.04197)",              "family": "RBC/UKQCD", "subgroup": "asym_wall", "action": "NRQCD-asym5x3",    "B_MeV": 128.0, "stat_MeV": 24.0, "sys_MeV": 10.0, "sig": round(math.hypot(24.0, 10.0), 4)},
-        {"ref": "Colquhoun+ 2024 (2407.08816)",             "family": "PACS-CS",   "subgroup": "sym_other", "action": "NRQCD-box",        "B_MeV": 115.0, "stat_MeV": 17.0, "sys_MeV": 0.0,  "sig": 17.0},
-        {"ref": "Alexandrou+ 2024 (2404.03588)",            "family": "MILC-HISQ", "subgroup": "sym_other", "action": "NRQCD-sym5x5",     "B_MeV": 100.0, "stat_MeV": 10.0, "sys_MeV": 43.5, "sys_asym_note": "+51/-36 MeV (in B)", "sig": round(math.hypot(10.0, 43.5), 4)},
-        {"ref": "Tripathy+ 2025 (2503.09760)",              "family": "MILC-HISQ", "subgroup": "sym_other", "action": "NRQCD-Luescher",   "B_MeV": 116.0, "stat_MeV": 33.0, "sys_MeV": 0.0,  "sys_asym_note": "+36/-30 MeV (in B)", "sig": 33.0},
-        {"ref": "Aoki+ HAL QCD 2023 (2306.03565)",          "family": "PACS-CS",   "subgroup": "sym_other", "action": "HAL-coupled",      "B_MeV": 83.0,  "stat_MeV": 10.2, "sys_MeV": 20.0, "sig": round(math.hypot(10.2, 20.0), 4)},
-        {"ref": "Hoffmann-Meinel 2026 NRQCD (2603.12418)",  "family": "RBC/UKQCD", "subgroup": "sym_other", "action": "NRQCD-sym3x3",     "B_MeV": 74.0,  "stat_MeV": 17.0, "sys_MeV": 10.0, "sig": round(math.hypot(17.0, 10.0), 4)},
-        {"ref": "Hoffmann-Meinel 2026 RHQ (2603.12418)",    "family": "RBC/UKQCD", "subgroup": "sym_other", "action": "RHQ-sym3x3",       "B_MeV": 76.0,  "stat_MeV": 23.0, "sys_MeV": 0.0,  "sig": 23.0},
-        {"ref": "Bicudo+ 2017 BO (1612.02758)",             "family": "ETMC-Nf2",  "subgroup": "sym_other", "action": "Static-BO",        "B_MeV": 59.0,  "stat_MeV": 34.0, "sys_MeV": 0.0,  "sys_asym_note": "+30/-38 MeV", "sig": 34.0},
+        # Identified published physical-point extrapolated estimates (n = 10, 5 gauge-ensemble families)
+        {"ref": "Junnarkar+ 2019 (1810.12285)",             "family": "MILC-HISQ", "subgroup": "asym_wall_local", "sym_group": "non_sym", "action": "NRQCD-wall-local", "B_MeV": 143.0, "stat_MeV": 34.0, "sys_MeV": 0.0,   "sig": 34.0},
+        {"ref": "Leskovec+ 2019 (1904.04197)",              "family": "RBC/UKQCD", "subgroup": "asym_wall_local", "sym_group": "non_sym", "action": "NRQCD-asym5x3",    "B_MeV": 128.0, "stat_MeV": 24.0, "sys_MeV": 10.0,  "sig": round(math.hypot(24.0, 10.0), 4)},
+        {"ref": "Hudspith & Mohler 2023 (2303.17295)",      "family": "CLS-Nf2+1", "subgroup": "improved_other",  "sym_group": "non_sym", "action": "NRQCD-wall-sm4x4", "B_MeV": 112.0, "stat_MeV": 2.7,  "sys_MeV": round(math.sqrt(4.5**2 + 11.6**2 + 3.3**2), 4), "sys_asym_note": "4.5(chi), 11.6(a), 3.3(B*-B); printed 112.0(13.2)", "sig": round(math.sqrt(2.7**2 + 4.5**2 + 11.6**2 + 3.3**2), 4)},
+        {"ref": "Colquhoun+ 2024 (2407.08816)",             "family": "PACS-CS",   "subgroup": "improved_other",  "sym_group": "sym_box_hal_bo", "action": "NRQCD-box",  "B_MeV": 115.0, "stat_MeV": 17.0, "sys_MeV": 0.0,   "sig": 17.0},
+        {"ref": "Alexandrou+ 2024 (2404.03588)",            "family": "MILC-HISQ", "subgroup": "improved_other",  "sym_group": "sym_box_hal_bo", "action": "NRQCD-sym5x5", "B_MeV": 100.0, "stat_MeV": 10.0, "sys_MeV": 43.5, "sys_asym_note": "+51/-36 MeV (in B)", "sig": round(math.hypot(10.0, 43.5), 4)},
+        {"ref": "Tripathy+ 2025 (2503.09760)",              "family": "MILC-HISQ", "subgroup": "improved_other",  "sym_group": "sym_box_hal_bo", "action": "NRQCD-Luescher", "B_MeV": 116.0, "stat_MeV": 33.0, "sys_MeV": 0.0, "sys_asym_note": "+36/-30 MeV (in B)", "sig": 33.0},
+        {"ref": "Aoki+ HAL QCD 2023 (2306.03565)",          "family": "PACS-CS",   "subgroup": "improved_other",  "sym_group": "sym_box_hal_bo", "action": "HAL-coupled", "B_MeV": 83.0,  "stat_MeV": 10.2, "sys_MeV": 20.0, "sig": round(math.hypot(10.2, 20.0), 4)},
+        {"ref": "Hoffmann-Meinel 2026 NRQCD (2603.12418)",  "family": "RBC/UKQCD", "subgroup": "improved_other",  "sym_group": "sym_box_hal_bo", "action": "NRQCD-sym3x3", "B_MeV": 74.0, "stat_MeV": 17.0, "sys_MeV": 10.0, "sig": round(math.hypot(17.0, 10.0), 4)},
+        {"ref": "Hoffmann-Meinel 2026 RHQ (2603.12418)",    "family": "RBC/UKQCD", "subgroup": "improved_other",  "sym_group": "sym_box_hal_bo", "action": "RHQ-sym3x3",  "B_MeV": 76.0,  "stat_MeV": 23.0, "sys_MeV": 0.0,  "sig": 23.0},
+        {"ref": "Bicudo+ 2017 BO (1612.02758)",             "family": "ETMC-Nf2",  "subgroup": "improved_other",  "sym_group": "sym_box_hal_bo", "action": "Static-BO",   "B_MeV": 59.0,  "stat_MeV": 34.0, "sys_MeV": 0.0,  "sys_asym_note": "+30/-38 MeV", "sig": 34.0},
     ]
+    mb_189_entry = {"ref": "Mohanta & Basak 2020 3x3 (2008.11146)", "family": "MILC-Asqtad", "subgroup": "improved_other", "sym_group": "sym_box_hal_bo", "action": "NRQCD-local-3x3", "B_MeV": 189.0, "stat_MeV": 18.0, "sys_MeV": 0.0, "sig": 18.0}
+    mb_167_entry = {"ref": "Mohanta & Basak 2020 OD (2008.11146)",  "family": "MILC-Asqtad", "subgroup": "improved_other", "sym_group": "sym_box_hal_bo", "action": "NRQCD-local-1op", "B_MeV": 167.0, "stat_MeV": 19.0, "sys_MeV": 0.0, "sig": 19.0}
     finite_mpi_nonphys = [
         {"ref": "Vujmilovic+ 2026 RHQ (2510.17549)", "m_pi_MeV": 290, "B_MeV": 64.0, "sig": 10.0},
         {"ref": "Stump 2026 B450 RHQ (2611.37496)",  "m_pi_MeV": 420, "B_MeV": 53.0, "sig": 8.0},
@@ -688,46 +722,87 @@ def theorem3_lattice_and_stump_certs() -> dict:
             "mean_re_MeV": round(mu_re, 3), "err_re_MeV": round(se_re, 3),
         }
 
-    asym_sub = [e for e in lat_entries if e["subgroup"] == "asym_wall"]
-    sym_sub = [e for e in lat_entries if e["subgroup"] == "sym_other"]
+    asym_sub = [e for e in lat_entries if e["subgroup"] == "asym_wall_local"]
+    impr_sub = [e for e in lat_entries if e["subgroup"] == "improved_other"]
+    nonsym_sub = [e for e in lat_entries if e["sym_group"] == "non_sym"]
+    sym_only_sub = [e for e in lat_entries if e["sym_group"] == "sym_box_hal_bo"]
     by_ref = {e["ref"]: e for e in lat_entries}
     dedup_sets = {
-        "primary_4fam_HM_RHQ_Colq_Trip_BSW": fe_re_mp([
+        "primary_5fam_HM_RHQ_Colq_Trip_HM2023_BSW": fe_re_mp([
             by_ref["Hoffmann-Meinel 2026 RHQ (2603.12418)"],
             by_ref["Colquhoun+ 2024 (2407.08816)"],
             by_ref["Tripathy+ 2025 (2503.09760)"],
+            by_ref["Hudspith & Mohler 2023 (2303.17295)"],
             by_ref["Bicudo+ 2017 BO (1612.02758)"],
         ]),
-        "alt_4fam_HM_RHQ_Colq_Alex_BSW": fe_re_mp([
+        "alt_5fam_HM_RHQ_Colq_Alex_HM2023_BSW": fe_re_mp([
             by_ref["Hoffmann-Meinel 2026 RHQ (2603.12418)"],
             by_ref["Colquhoun+ 2024 (2407.08816)"],
             by_ref["Alexandrou+ 2024 (2404.03588)"],
+            by_ref["Hudspith & Mohler 2023 (2303.17295)"],
             by_ref["Bicudo+ 2017 BO (1612.02758)"],
         ]),
-        "alt_4fam_HM_RHQ_HAL_Trip_BSW": fe_re_mp([
+        "alt_5fam_HM_RHQ_HAL_Trip_HM2023_BSW": fe_re_mp([
             by_ref["Hoffmann-Meinel 2026 RHQ (2603.12418)"],
             by_ref["Aoki+ HAL QCD 2023 (2306.03565)"],
             by_ref["Tripathy+ 2025 (2503.09760)"],
+            by_ref["Hudspith & Mohler 2023 (2303.17295)"],
             by_ref["Bicudo+ 2017 BO (1612.02758)"],
         ]),
-        "alt_4fam_HM_NRQCD_HAL_Alex_BSW": fe_re_mp([
+        "alt_5fam_HM_NRQCD_HAL_Alex_HM2023_BSW": fe_re_mp([
             by_ref["Hoffmann-Meinel 2026 NRQCD (2603.12418)"],
             by_ref["Aoki+ HAL QCD 2023 (2306.03565)"],
             by_ref["Alexandrou+ 2024 (2404.03588)"],
+            by_ref["Hudspith & Mohler 2023 (2303.17295)"],
             by_ref["Bicudo+ 2017 BO (1612.02758)"],
         ]),
-        "full_qcd_3fam_HM_RHQ_Colq_Trip": fe_re_mp([
+        "full_qcd_4fam_HM_RHQ_Colq_Trip_HM2023": fe_re_mp([
             by_ref["Hoffmann-Meinel 2026 RHQ (2603.12418)"],
             by_ref["Colquhoun+ 2024 (2407.08816)"],
             by_ref["Tripathy+ 2025 (2503.09760)"],
+            by_ref["Hudspith & Mohler 2023 (2303.17295)"],
         ]),
     }
 
-    st_all9 = fe_re_mp(lat_entries)
+    # Explicit n=11 sensitivity analyses adding Mohanta & Basak 2020 (2008.11146)
+    s11_mb189 = lat_entries + [mb_189_entry]
+    s11_mb167 = lat_entries + [mb_167_entry]
+    sens_mb2020 = {
+        "n11_plus_mb2020_189": {
+            "pooled": fe_re_mp(s11_mb189),
+            "gls_within_family_scan": [gls_family(s11_mb189, rho) for rho in (0.0, 0.3, 0.5, 0.7)],
+            "dedup_6fam_primary": fe_re_mp([
+                by_ref["Hoffmann-Meinel 2026 RHQ (2603.12418)"],
+                by_ref["Colquhoun+ 2024 (2407.08816)"],
+                by_ref["Tripathy+ 2025 (2503.09760)"],
+                by_ref["Hudspith & Mohler 2023 (2303.17295)"],
+                by_ref["Bicudo+ 2017 BO (1612.02758)"],
+                mb_189_entry,
+            ]),
+        },
+        "n11_plus_mb2020_167": {
+            "pooled": fe_re_mp(s11_mb167),
+            "gls_within_family_scan": [gls_family(s11_mb167, rho) for rho in (0.0, 0.3, 0.5, 0.7)],
+            "dedup_6fam_primary": fe_re_mp([
+                by_ref["Hoffmann-Meinel 2026 RHQ (2603.12418)"],
+                by_ref["Colquhoun+ 2024 (2407.08816)"],
+                by_ref["Tripathy+ 2025 (2503.09760)"],
+                by_ref["Hudspith & Mohler 2023 (2303.17295)"],
+                by_ref["Bicudo+ 2017 BO (1612.02758)"],
+                mb_167_entry,
+            ]),
+        },
+    }
+
+    st_all10 = fe_re_mp(lat_entries)
     st_asym = fe_re_mp(asym_sub)
-    st_sym = fe_re_mp(sym_sub)
-    desc_diff = st_asym["mean_fe_MeV"] - st_sym["mean_fe_MeV"]
-    desc_diff_uncorr_se = math.hypot(st_asym["err_fe_MeV"], st_sym["err_fe_MeV"])
+    st_impr = fe_re_mp(impr_sub)
+    st_nonsym = fe_re_mp(nonsym_sub)
+    st_sym_only = fe_re_mp(sym_only_sub)
+    desc_diff = st_asym["mean_fe_MeV"] - st_impr["mean_fe_MeV"]
+    desc_diff_uncorr_se = math.hypot(st_asym["err_fe_MeV"], st_impr["err_fe_MeV"])
+    desc_diff_nonsym = st_nonsym["mean_fe_MeV"] - st_sym_only["mean_fe_MeV"]
+    desc_diff_nonsym_se = math.hypot(st_nonsym["err_fe_MeV"], st_sym_only["err_fe_MeV"])
     hm_uncorr_quad = math.hypot(23.0, math.hypot(17.0, 10.0))
     hm_diff_MeV = abs(76.0 - 74.0)
 
@@ -767,16 +842,23 @@ def theorem3_lattice_and_stump_certs() -> dict:
             "stump_matches_hfs_not_binding": bool(abs(50.9 - hm_c01_hfs_rhq) < 0.2 and abs(50.9 - abs(hm_c01_de0_rhq)) > 10.0),
         },
         "meta_analysis": {
+            "scope_note": "Literature compilation of identified published physical-point extrapolated T_bb determinations (n = 10 across 5 gauge-ensemble families); not claimed exhaustive.",
             "superseded_excluded": superseded_excluded,
+            "other_excluded_nonphys_or_method": other_excluded_nonphys_or_method,
             "finite_mpi_nonphys": finite_mpi_nonphys,
-            "all_9_non_superseded": st_all9,
+            "all_10_non_superseded": st_all10,
             "gls_within_family_scan": [gls_family(lat_entries, rho) for rho in (0.0, 0.3, 0.5, 0.7)],
             "deduplicated_independent_families": dedup_sets,
+            "sensitivity_with_mohanta_basak_2020": sens_mb2020,
             "descriptive_subgroups": {
                 "asym_wall_local_n2": st_asym,
-                "sym_box_hal_bo_n7": st_sym,
-                "descriptive_diff_MeV": round(desc_diff, 3),
-                "uncorr_diff_se_MeV": round(desc_diff_uncorr_se, 3),
+                "improved_sink_sym_hal_bo_n8": st_impr,
+                "descriptive_diff_n2_vs_n8_MeV": round(desc_diff, 3),
+                "uncorr_diff_n2_vs_n8_se_MeV": round(desc_diff_uncorr_se, 3),
+                "all_non_sym_incl_hm2023_n3": st_nonsym,
+                "sym_box_hal_bo_n7": st_sym_only,
+                "descriptive_diff_n3_vs_n7_MeV": round(desc_diff_nonsym, 3),
+                "uncorr_diff_n3_vs_n7_se_MeV": round(desc_diff_nonsym_se, 3),
                 "note": "Descriptive only: correlator method is confounded with heavy/light actions, lattice spacings, chiral/continuum extrapolations, FV treatments, and shared RBC/UKQCD and MILC-HISQ gauge ensembles.",
             },
             "hm_rhq_vs_nrqcd_same_ensembles": {
@@ -1116,7 +1198,8 @@ def main() -> None:
     print(f"  T1 HP eq-mass 3bar_3 LB: {t1['hall_post_3bar3_eq_mass_lb']} vs thr {t1['hall_post_eq_mass_thr']} (Sturm R<={t1['hall_post_sturm_cert']['R_interval_certified'][1]})")
     print(f"  T3 Stump Bv (Arb 80dps): {t3['stump_2611_37496_ere']['Bv_MeV']:.4f} MeV (stat {t3['stump_2611_37496_ere']['Bv_stat_lin_MeV']}, sys {t3['stump_2611_37496_ere']['Bv_sys_lin_MeV']})")
     print(f"  T3 BO FD central: nB={t3['bo_bsw_sign_reconciliation']['fd_crosscheck']['central']}")
-    print(f"  T3 Meta all-9 FE={t3['meta_analysis']['all_9_non_superseded']['mean_fe_MeV']}+-{t3['meta_analysis']['all_9_non_superseded']['err_fe_MeV']} RE={t3['meta_analysis']['all_9_non_superseded']['mean_re_MeV']}+-{t3['meta_analysis']['all_9_non_superseded']['err_re_MeV']} tau={t3['meta_analysis']['all_9_non_superseded']['tau_MeV']}")
+    print(f"  T3 Meta all-10 FE={t3['meta_analysis']['all_10_non_superseded']['mean_fe_MeV']}+-{t3['meta_analysis']['all_10_non_superseded']['err_fe_MeV']} RE={t3['meta_analysis']['all_10_non_superseded']['mean_re_MeV']}+-{t3['meta_analysis']['all_10_non_superseded']['err_re_MeV']} tau={t3['meta_analysis']['all_10_non_superseded']['tau_MeV']} I2={t3['meta_analysis']['all_10_non_superseded']['I2_pct']}%")
+    print(f"  T3 Meta n=11+MB167 I2={t3['meta_analysis']['sensitivity_with_mohanta_basak_2020']['n11_plus_mb2020_167']['pooled']['I2_pct']}%, n=11+MB189 I2={t3['meta_analysis']['sensitivity_with_mohanta_basak_2020']['n11_plus_mb2020_189']['pooled']['I2_pct']}%")
     print(f"  T3 HM C01 HFS={t3['hm_2603_12418_c01_check']['hfs_rhq_computed_MeV']} vs dE0={t3['hm_2603_12418_c01_check']['de0_rhq_computed_MeV']}")
     print(f"  T4 Voigtian Gamma=40 loss: {100*t4['voigtian_window_checks']['40']['fractional_signal_loss_vs_gauss']:.2f}%")
     print(f"  T5 audit: {t5['n_checked_by_calculation']} calc checks, {t5['n_discrepancies']} discrepancies, {t5['n_manual_reading_only']} manual")

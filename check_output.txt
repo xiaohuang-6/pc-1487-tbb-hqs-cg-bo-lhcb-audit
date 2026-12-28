@@ -29,19 +29,26 @@ PC-1487 VERIFICATION PASSED
   lhcb_dps_ub: 2.4075
   lhcb_voigt40_loss_pct: 22.55
   manifest_files_ok: 14
-  meta_4fam_primary_re_MeV: 96.647
-  meta_all9_Q: 8.537
-  meta_all9_fe_MeV: 97.51
-  meta_all9_re_MeV: 97.504
-  meta_all9_tau_MeV: 6.577
+  meta_5fam_primary_re_MeV: 103.937
+  meta_all10_I2_pct: 4.31
+  meta_all10_Q: 9.405
+  meta_all10_fe_MeV: 101.633
+  meta_all10_re_MeV: 101.397
+  meta_all10_tau_MeV: 4.861
   meta_desc_asym_n2_MeV: 133.535
-  meta_desc_sym_n7_MeV: 90.582
+  meta_desc_impr_n8_MeV: 97.472
   meta_francis2017_excluded: True
   meta_hal_sys_included_MeV: 20.0
+  meta_hm2023_included: True
+  meta_mb2020_excluded_primary: True
+  meta_sens11_mb167_I2_pct: 49.55
+  meta_sens11_mb167_fe_MeV: 109.477
+  meta_sens11_mb189_I2_pct: 66.51
+  meta_sens11_mb189_fe_MeV: 113.156
   ps2_E_num: -0.504712
   stump_ere_Bv_MeV: 2.035
   tbb_abl_3bar3_bind_MeV: -134.7
   tbb_abl_full_bind_MeV: -156.43
   tbb_abl_singlet_bind_MeV: -151.59
   virial_coulomb_ratio: 0.25
-SUMMARY_JSON={"al1_tbb_bind_MeV": -118.72, "ap1_tbb_bind_MeV": -141.26, "ap1_tbbs_bind_MeV": -35.97, "ap1_tcc_bind_MeV": -12.41, "audit_checked_by_calculation": 12, "audit_discrepancies_flagged": 9, "audit_manual_reading_only": 10, "bo_bsw_P_BBstar": 0.626, "bo_bsw_a0_fm": 0.44, "bo_bsw_central_n_bound": 1, "bo_bsw_coupled_dE_MeV": -52.13, "bo_bsw_d5_0p8_n_exact_virt": 1, "bo_bsw_d5_1p0_n_bound": 1, "bo_bsw_d5_1p0_n_exact_virt": 1, "bo_bsw_mQ20_n_bound": 2, "bo_bsw_v5_only_dE_MeV": -71.37, "bo_bsw_vj_sign": 1, "coulomb_cg_cross_bracket_tested": [6, 8], "coulomb_finite_exp_cert_R0": 8.2, "coulomb_finite_exp_rc_ub": 8.03701, "coulomb_finite_gauss_rc_ub": 29.077759, "coulomb_heavy_core_approx_rc": 9.109375, "cpp_live_recompiled": true, "hall_post_eq_mass_3bar3_lb": "-3/8", "hall_post_sturm_R_max": 4.363921, "hm_c01_de0_MeV": -40.16, "hm_c01_hfs_MeV": 50.87, "lhcb_dps_ub": 2.4075, "lhcb_voigt40_loss_pct": 22.55, "manifest_files_ok": 14, "meta_4fam_primary_re_MeV": 96.647, "meta_all9_Q": 8.537, "meta_all9_fe_MeV": 97.51, "meta_all9_re_MeV": 97.504, "meta_all9_tau_MeV": 6.577, "meta_desc_asym_n2_MeV": 133.535, "meta_desc_sym_n7_MeV": 90.582, "meta_francis2017_excluded": true, "meta_hal_sys_included_MeV": 20.0, "ps2_E_num": -0.504712, "stump_ere_Bv_MeV": 2.035, "tbb_abl_3bar3_bind_MeV": -134.7, "tbb_abl_full_bind_MeV": -156.43, "tbb_abl_singlet_bind_MeV": -151.59, "virial_coulomb_ratio": 0.25}
+SUMMARY_JSON={"al1_tbb_bind_MeV": -118.72, "ap1_tbb_bind_MeV": -141.26, "ap1_tbbs_bind_MeV": -35.97, "ap1_tcc_bind_MeV": -12.41, "audit_checked_by_calculation": 12, "audit_discrepancies_flagged": 9, "audit_manual_reading_only": 10, "bo_bsw_P_BBstar": 0.626, "bo_bsw_a0_fm": 0.44, "bo_bsw_central_n_bound": 1, "bo_bsw_coupled_dE_MeV": -52.13, "bo_bsw_d5_0p8_n_exact_virt": 1, "bo_bsw_d5_1p0_n_bound": 1, "bo_bsw_d5_1p0_n_exact_virt": 1, "bo_bsw_mQ20_n_bound": 2, "bo_bsw_v5_only_dE_MeV": -71.37, "bo_bsw_vj_sign": 1, "coulomb_cg_cross_bracket_tested": [6, 8], "coulomb_finite_exp_cert_R0": 8.2, "coulomb_finite_exp_rc_ub": 8.03701, "coulomb_finite_gauss_rc_ub": 29.077759, "coulomb_heavy_core_approx_rc": 9.109375, "cpp_live_recompiled": true, "hall_post_eq_mass_3bar3_lb": "-3/8", "hall_post_sturm_R_max": 4.363921, "hm_c01_de0_MeV": -40.16, "hm_c01_hfs_MeV": 50.87, "lhcb_dps_ub": 2.4075, "lhcb_voigt40_loss_pct": 22.55, "manifest_files_ok": 14, "meta_5fam_primary_re_MeV": 103.937, "meta_all10_I2_pct": 4.31, "meta_all10_Q": 9.405, "meta_all10_fe_MeV": 101.633, "meta_all10_re_MeV": 101.397, "meta_all10_tau_MeV": 4.861, "meta_desc_asym_n2_MeV": 133.535, "meta_desc_impr_n8_MeV": 97.472, "meta_francis2017_excluded": true, "meta_hal_sys_included_MeV": 20.0, "meta_hm2023_included": true, "meta_mb2020_excluded_primary": true, "meta_sens11_mb167_I2_pct": 49.55, "meta_sens11_mb167_fe_MeV": 109.477, "meta_sens11_mb189_I2_pct": 66.51, "meta_sens11_mb189_fe_MeV": 113.156, "ps2_E_num": -0.504712, "stump_ere_Bv_MeV": 2.035, "tbb_abl_3bar3_bind_MeV": -134.7, "tbb_abl_full_bind_MeV": -156.43, "tbb_abl_singlet_bind_MeV": -151.59, "virial_coulomb_ratio": 0.25}

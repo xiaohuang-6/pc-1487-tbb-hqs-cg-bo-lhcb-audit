@@ -289,17 +289,24 @@ def run_verification(certs: dict, cpp: dict, check_manifest_flag: bool, run_cpp_
     if not hm["stump_matches_hfs_not_binding"]:
         raise ValueError("T3_HM_STUMP_FLAG_FAIL")
 
-    # Meta-analysis integrity: Francis+ 2017 (189 MeV) excluded; HAL +-20 MeV sys included; FE/RE/GLS verified
+    # Meta-analysis integrity: Francis+ 2017 & MB2020 excluded from primary n=10 physical-point pool;
+    # Hudspith & Mohler 2023 (2303.17295) INCLUDED; HAL +-20 MeV sys included; FE/RE/GLS & n=11 sensitivity verified.
     ma = t3["meta_analysis"]
     entries = ma["entries"]
-    if any("1607.05214" in e["ref"] or abs(e["B_MeV"] - 189.0) < 1e-6 for e in entries):
-        raise ValueError("T3_META_SUPERSEDED_INCLUDED")
+    if len(entries) != 10:
+        raise ValueError("T3_META_ENTRY_COUNT_FAIL")
+    if any("1607.05214" in e["ref"] or "2008.11146" in e["ref"] or abs(e["B_MeV"] - 189.0) < 1e-6 for e in entries):
+        raise ValueError("T3_META_EXCLUDED_INCLUDED")
+    if not any("2303.17295" in e["ref"] and abs(e["B_MeV"] - 112.0) < 1e-6 for e in entries):
+        raise ValueError("T3_META_HM2023_MISSING")
     if not any("1607.05214" in e["ref"] for e in ma["superseded_excluded"]):
         raise ValueError("T3_META_SUPERSEDED_LOG_MISSING")
+    if not any("2008.11146" in e["ref"] for e in ma["other_excluded_nonphys_or_method"]):
+        raise ValueError("T3_META_MB2020_LOG_MISSING")
     hal_rows = [e for e in entries if "2306.03565" in e["ref"]]
     if len(hal_rows) != 1 or hal_rows[0]["sys_MeV"] < 19.9 or abs(hal_rows[0]["sig"] - math.hypot(10.2, 20.0)) > 1e-3:
         raise ValueError("T3_META_HAL_SYS_MISSING")
-    # Independent recomputation of FE & DerSimonian-Laird RE on all 9 non-superseded entries
+    # Independent recomputation of FE & DerSimonian-Laird RE on primary n=10 entries
     ws = [1.0 / (e["sig"] ** 2) for e in entries]
     sw = sum(ws)
     mu_fe = sum(wi * e["B_MeV"] for wi, e in zip(ws, entries)) / sw
@@ -309,13 +316,17 @@ def run_verification(certs: dict, cpp: dict, check_manifest_flag: bool, run_cpp_
     tau2_chk = max(0.0, (Q_chk - df_chk) / c_dl)
     wre = [1.0 / (e["sig"] ** 2 + tau2_chk) for e in entries]
     mu_re = sum(wi * e["B_MeV"] for wi, e in zip(wre, entries)) / sum(wre)
-    if (abs(mu_fe - ma["all_9_non_superseded"]["mean_fe_MeV"]) > 1e-2
-            or abs(mu_re - ma["all_9_non_superseded"]["mean_re_MeV"]) > 1e-2
-            or abs(Q_chk - ma["all_9_non_superseded"]["Q_chi2"]) > 1e-2):
+    if (abs(mu_fe - ma["all_10_non_superseded"]["mean_fe_MeV"]) > 1e-2
+            or abs(mu_re - ma["all_10_non_superseded"]["mean_re_MeV"]) > 1e-2
+            or abs(Q_chk - ma["all_10_non_superseded"]["Q_chi2"]) > 1e-2):
         raise ValueError("T3_META_FE_RE_MISMATCH")
     gls_errs = [r["err_re_MeV"] for r in ma["gls_within_family_scan"]]
     if len(gls_errs) != 4 or not all(gls_errs[i] < gls_errs[i + 1] for i in range(3)):
         raise ValueError("T3_META_GLS_NON_MONO")
+    s11_167 = ma["sensitivity_with_mohanta_basak_2020"]["n11_plus_mb2020_167"]["pooled"]
+    s11_189 = ma["sensitivity_with_mohanta_basak_2020"]["n11_plus_mb2020_189"]["pooled"]
+    if s11_167["n"] != 11 or s11_167["I2_pct"] < 45.0 or s11_189["n"] != 11 or s11_189["I2_pct"] < 60.0:
+        raise ValueError("T3_META_SENS11_FAIL")
 
     # ---------------- Theorem 4 LHCb T_bc independent checks ----------------
     t4 = certs["theorem4"]
@@ -384,15 +395,22 @@ def run_verification(certs: dict, cpp: dict, check_manifest_flag: bool, run_cpp_
         "lhcb_dps_ub": round(t4["dps_cross_section_ub"], 4),
         "lhcb_voigt40_loss_pct": round(100.0 * t4["voigtian_window_checks"]["40"]["fractional_signal_loss_vs_gauss"], 2),
         "manifest_files_ok": manifest_ok,
-        "meta_4fam_primary_re_MeV": ma["deduplicated_independent_families"]["primary_4fam_HM_RHQ_Colq_Trip_BSW"]["mean_re_MeV"],
-        "meta_all9_Q": ma["all_9_non_superseded"]["Q_chi2"],
-        "meta_all9_fe_MeV": ma["all_9_non_superseded"]["mean_fe_MeV"],
-        "meta_all9_re_MeV": ma["all_9_non_superseded"]["mean_re_MeV"],
-        "meta_all9_tau_MeV": ma["all_9_non_superseded"]["tau_MeV"],
+        "meta_5fam_primary_re_MeV": ma["deduplicated_independent_families"]["primary_5fam_HM_RHQ_Colq_Trip_HM2023_BSW"]["mean_re_MeV"],
+        "meta_all10_I2_pct": ma["all_10_non_superseded"]["I2_pct"],
+        "meta_all10_Q": ma["all_10_non_superseded"]["Q_chi2"],
+        "meta_all10_fe_MeV": ma["all_10_non_superseded"]["mean_fe_MeV"],
+        "meta_all10_re_MeV": ma["all_10_non_superseded"]["mean_re_MeV"],
+        "meta_all10_tau_MeV": ma["all_10_non_superseded"]["tau_MeV"],
         "meta_desc_asym_n2_MeV": ma["descriptive_subgroups"]["asym_wall_local_n2"]["mean_fe_MeV"],
-        "meta_desc_sym_n7_MeV": ma["descriptive_subgroups"]["sym_box_hal_bo_n7"]["mean_fe_MeV"],
+        "meta_desc_impr_n8_MeV": ma["descriptive_subgroups"]["improved_sink_sym_hal_bo_n8"]["mean_fe_MeV"],
         "meta_francis2017_excluded": True,
         "meta_hal_sys_included_MeV": hal_rows[0]["sys_MeV"],
+        "meta_hm2023_included": True,
+        "meta_mb2020_excluded_primary": True,
+        "meta_sens11_mb167_I2_pct": s11_167["I2_pct"],
+        "meta_sens11_mb167_fe_MeV": s11_167["mean_fe_MeV"],
+        "meta_sens11_mb189_I2_pct": s11_189["I2_pct"],
+        "meta_sens11_mb189_fe_MeV": s11_189["mean_fe_MeV"],
         "ps2_E_num": round(ps2["E_num"], 6),
         "stump_ere_Bv_MeV": round(st["Bv_MeV"], 3),
         "tbb_abl_3bar3_bind_MeV": round(abl["only_3bar3"]["E_MeV"] - abl["only_3bar3"]["thr_MeV"], 2),

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Adversarial tamper test suite (29 tests) for PC-1487 verification.
+"""Adversarial tamper test suite (31 tests) for PC-1487 verification.
 
 Each test mutates a single mathematical certificate, C++17 output field, audit
 entry, or manifest file in an isolated copy and asserts the EXACT expected
@@ -73,9 +73,11 @@ def main() -> None:
     tests.append(("T18b_bo_vj_sign", mcpp(lambda c: c["bo_bsw_2x2"]["central"].update(vj_sign=-1)), "T2_BO_VJ_SIGN_FAIL"))
     tests.append(("T18c_bo_fd_count", mcpp(lambda c: c["bo_bsw_2x2"]["central"].update(n_coupled_bound=2, coupled_bound_MeV=[-51.0, -1.0])), "T3_BO_FD_COUNT_MISMATCH"))
     tests.append(("T19_stump_bv", mcerts(lambda c: c["theorem3"]["stump_2611_37496_ere"].update(Bv_MeV=5.0)), "T3_STUMP_BV_MISMATCH"))
-    tests.append(("T19b_meta_francis_readd", mcerts(lambda c: c["theorem3"]["meta_analysis"]["entries"].append({"ref": "Francis+ 2017 (1607.05214)", "family": "PACS-CS", "subgroup": "asym_wall", "action": "NRQCD-wall-local", "B_MeV": 189.0, "stat_MeV": 10.0, "sys_MeV": 0.0, "sig": 10.0})), "T3_META_SUPERSEDED_INCLUDED"))
+    tests.append(("T19b_meta_francis_readd", mcerts(lambda c: c["theorem3"]["meta_analysis"]["entries"].__setitem__(0, {"ref": "Francis+ 2017 (1607.05214)", "family": "PACS-CS", "subgroup": "asym_wall_local", "sym_group": "non_sym", "action": "NRQCD-wall-local", "B_MeV": 189.0, "stat_MeV": 10.0, "sys_MeV": 0.0, "sig": 10.0})), "T3_META_EXCLUDED_INCLUDED"))
     tests.append(("T19c_meta_hal_sys_drop", mcerts(lambda c: [e.update(sys_MeV=0.0, sig=10.2) for e in c["theorem3"]["meta_analysis"]["entries"] if "2306.03565" in e["ref"]]), "T3_META_HAL_SYS_MISSING"))
     tests.append(("T19d_meta_gls_non_mono", mcerts(lambda c: c["theorem3"]["meta_analysis"]["gls_within_family_scan"][3].update(err_re_MeV=1.0)), "T3_META_GLS_NON_MONO"))
+    tests.append(("T19e_meta_hm2023_drop", mcerts(lambda c: c["theorem3"]["meta_analysis"]["entries"].__setitem__(2, {"ref": "Fake 2023", "family": "CLS-Nf2+1", "subgroup": "improved_other", "sym_group": "non_sym", "action": "NRQCD", "B_MeV": 100.0, "stat_MeV": 10.0, "sys_MeV": 0.0, "sig": 10.0})), "T3_META_HM2023_MISSING"))
+    tests.append(("T19f_meta_sens11_tamper", mcerts(lambda c: c["theorem3"]["meta_analysis"]["sensitivity_with_mohanta_basak_2020"]["n11_plus_mb2020_167"]["pooled"].update(I2_pct=5.0)), "T3_META_SENS11_FAIL"))
     tests.append(("T20_voigt40_loss", mcerts(lambda c: c["theorem4"]["voigtian_window_checks"]["40"].update(eta_voigt=0.997)), "T4_VOIGT40_MISMATCH"))
     tests.append(("T21_audit_disc_count", mcerts(lambda c: c["theorem5"].update(n_discrepancies=0)), "T5_DISCREPANCY_COUNT_MISMATCH"))
 
